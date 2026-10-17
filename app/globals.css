@@ -1,0 +1,356 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --background: #0a0a0a;
+  --foreground: #ededed;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-accent: #1677ff;
+  --font-sans: var(--font-geist-sans);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  /* 之前这里是 Arial，把预加载的 Geist 整个盖掉了；CJK 显式落到系统中文字体 */
+  font-family: var(--font-geist-sans), "PingFang SC", "Microsoft YaHei",
+    sans-serif;
+}
+
+/* ===== AI Chat Card — animated gradient border glow ===== */
+:root {
+  --chat-glow-c1: #7dd3fc;
+  --chat-glow-c2: #c4b5fd;
+  --chat-glow-c3: #f9a8d4;
+  --chat-glow-c4: #fde68a;
+  --chat-glow-width: 1.5px;
+  --chat-glow-radius: 1rem;
+  --chat-glow-cycle: 4s;
+  --chat-glow-breath: 3.2s;
+  --chat-glow-fade-in: 350ms;
+  --chat-glow-fade-out: 600ms;
+  --chat-glow-halo-blur: 14px;
+  --chat-glow-halo-opacity: 0.35;
+  --chat-spark: #b39dff;
+  --chat-glow-gradient: conic-gradient(
+    from 0deg,
+    var(--chat-glow-c1),
+    var(--chat-glow-c2),
+    var(--chat-glow-c3),
+    var(--chat-glow-c4),
+    var(--chat-glow-c1)
+  );
+}
+
+.chat-glow-ring,
+.chat-glow-halo {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--chat-glow-fade-out) ease;
+}
+
+.chat-glow-ring {
+  inset: 0;
+  border-radius: inherit;
+  padding: var(--chat-glow-width);
+
+  /* 靠 overflow: hidden 把 300% 的旋转层挡在滚动区外，否则 main 会被撑出千万 px */
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+}
+
+.chat-glow-halo {
+  inset: 0;
+  border-radius: inherit;
+  filter: blur(var(--chat-glow-halo-blur));
+}
+
+.chat-glow-sweep {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 300%;
+  height: 300%;
+  background: var(--chat-glow-gradient);
+  opacity: 0.9;
+  transform: translate(-50%, -50%);
+  animation: chat-glow-spin var(--chat-glow-cycle) linear infinite;
+  animation-play-state: paused;
+}
+
+/* data-status 由页面内容自己携带：卡片常驻在 layout 里，发光状态由内部元素点亮 */
+.chat-glow:has([data-status="sending"]) .chat-glow-ring,
+.chat-glow:has([data-status="thinking"]) .chat-glow-ring,
+.chat-glow:has([data-status="streaming"]) .chat-glow-ring {
+  opacity: 1;
+  transition-duration: var(--chat-glow-fade-in);
+}
+
+.chat-glow:has([data-status="sending"]) .chat-glow-halo,
+.chat-glow:has([data-status="thinking"]) .chat-glow-halo,
+.chat-glow:has([data-status="streaming"]) .chat-glow-halo {
+  opacity: var(--chat-glow-halo-opacity);
+  transition-duration: var(--chat-glow-fade-in);
+}
+
+/* 只有真在转的时候才提升合成层，静止时不留 9 倍面积的 will-change 层 */
+.chat-glow:has([data-status="thinking"]) .chat-glow-sweep,
+.chat-glow:has([data-status="streaming"]) .chat-glow-sweep {
+  animation-play-state: running;
+  will-change: transform;
+  animation:
+    chat-glow-spin var(--chat-glow-cycle) linear infinite,
+    chat-glow-breathe var(--chat-glow-breath) ease-in-out infinite;
+}
+
+@keyframes chat-glow-spin {
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes chat-glow-breathe {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat-glow-sweep {
+    animation: none;
+  }
+}
+
+/* ===== effort max：spark 色洗 + 滑杆染色 ===== */
+.prompt-field {
+  border-radius: 12px;
+  transition:
+    background-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.prompt-field[data-max] {
+  background-color: color-mix(in oklab, var(--chat-spark) 10%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in oklab, var(--chat-spark) 45%, transparent),
+    0 0 24px color-mix(in oklab, var(--chat-spark) 25%, transparent);
+}
+
+/* ===== 思考等级自绘面板（移植 PromptBar effort slider） ===== */
+.effort-panel {
+  --ep-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --ep-muted: color-mix(in srgb, currentColor 55%, transparent);
+  --ep-hover: color-mix(in srgb, currentColor 8%, transparent);
+
+  width: 248px;
+}
+
+.effort-panel__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.effort-panel__title {
+  color: var(--ep-muted);
+}
+
+.effort-panel__level {
+  font-weight: 500;
+}
+
+.effort-panel__help {
+  display: inline-flex;
+  margin-left: auto;
+  color: var(--ep-muted);
+}
+
+.effort-panel__ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 12px;
+  color: var(--ep-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.effort-panel__track {
+  position: relative;
+  height: 22px;
+  margin-top: 8px;
+  border-radius: 11px;
+  background: var(--ep-hover);
+  cursor: pointer;
+  outline: none;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.effort-panel__track:focus-visible {
+  box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.effort-panel__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: var(--ep-fill);
+  border-radius: 11px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  transition:
+    width 220ms var(--ep-ease),
+    background-color 300ms ease;
+}
+
+.effort-panel__dot {
+  position: absolute;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: color-mix(in srgb, currentColor 30%, transparent);
+}
+
+.effort-panel__thumb {
+  position: absolute;
+  top: -3px;
+  left: var(--ep-x);
+  width: 14px;
+  height: 28px;
+  margin-left: -7px;
+  border-radius: 7px;
+  background: currentColor;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  transition:
+    left 220ms var(--ep-ease),
+    background-color 300ms ease;
+}
+
+.effort-panel[data-max] .effort-panel__fill {
+  background: color-mix(in srgb, var(--chat-spark) 35%, transparent);
+}
+
+.effort-panel[data-max] .effort-panel__thumb {
+  background: var(--chat-spark);
+}
+
+/* ===== 统一玻璃表面：侧栏与内容卡共用（非 @layer：turbopack 管道会丢 layered 自定义块） ===== */
+.glass-surface {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: rgba(9, 9, 11, 0.4);
+  backdrop-filter: blur(40px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.glass-surface--card {
+  background-color: rgba(9, 9, 11, 0.6);
+}
+
+/* ===== 静态背景层：取代常驻的 WebGPU 着色器（5.94M px/帧 × 3 层 × 60fps 归零） ===== */
+.glass-backdrop {
+  background-color: #0a0b12;
+}
+
+.glass-backdrop > span {
+  position: absolute;
+  inset: 0;
+}
+
+.glass-backdrop-tint {
+  background:
+    radial-gradient(60% 50% at 16% 8%, rgba(118, 120, 148, 0.45), transparent 60%),
+    radial-gradient(50% 45% at 88% 20%, rgba(92, 96, 132, 0.38), transparent 62%),
+    radial-gradient(75% 60% at 66% 98%, rgba(132, 132, 152, 0.3), transparent 58%),
+    radial-gradient(45% 45% at 6% 90%, rgba(84, 88, 122, 0.42), transparent 62%),
+    linear-gradient(158deg, #16171f 0%, #22243a 48%, #2b2e44 100%);
+}
+
+/* 棱纹周期 6px：过 40px 磨砂后只剩极轻的竖向纹理，与着色器的 fluted 观感对齐 */
+.glass-backdrop-reeds {
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.07) 0 1px,
+    rgba(255, 255, 255, 0) 1px 3px,
+    rgba(0, 0, 0, 0.3) 3px 4px,
+    rgba(0, 0, 0, 0) 4px 6px
+  );
+}
+
+.glass-backdrop-grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: 0.045;
+}
+
+/* ===== 额度刻度条：一格一格那种 meter，用 repeating-gradient 画，不是一堆 DOM 节点 ===== */
+.credit-meter {
+  position: relative;
+  height: 12px;
+}
+
+.credit-meter-track,
+.credit-meter-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  background-image: repeating-linear-gradient(
+    90deg,
+    currentColor 0 2px,
+    transparent 2px 5px
+  );
+}
+
+.credit-meter-track {
+  right: 0;
+  color: rgba(255, 255, 255, 0.22);
+}
+
+.credit-meter-fill {
+  width: var(--credit-fill, 0%);
+  color: #fff;
+}
+
+/* ===== 侧栏展开/收起：系统要求减少动效时直接切换，不走宽度与淡入过渡 ===== */
+@media (prefers-reduced-motion: reduce) {
+  .rail-collapsible,
+  .rail-collapsible * {
+    transition-delay: 0ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* ===== 微信授权面板：窗口尺寸只在这里定义，iframe 与占位码都撑满它 ===== */
+/* 卡片内容区 332px、占位码 240，所以窗口取 240 方形；注入的 CSS 把码压到 168，两态内容都装得下 */
+.wx-qr-window {
+  width: 240px;
+  height: 240px;
+}
+
+.wx-qr-window iframe,
+.wx-qr-window svg {
+  width: 100%;
+  height: 100%;
+}

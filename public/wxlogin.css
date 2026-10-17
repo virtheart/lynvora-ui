@@ -1,0 +1,46 @@
+/* 注入进微信授权 iframe 的样式：open.weixin.qq.com 那个页面会来取这一份，
+   所以必须挂在公网 https 上（本地 dev 微信取不到，只有线上生效）。
+   作用的是旧版模板 #tpl_old_iframe —— 微信脚本里 href 的注入条件是 `1 !== stylelite && ...`，
+   传了 stylelite=1（2024 版模板）这份文件就不会被加载，两者只能选一个。
+   类名与默认值取自微信页面自己的 DOM 和样式表。 */
+
+/* 卡片里已经有「登录 Lynvora」，微信那行标题藏掉 */
+.impowerBox .title {
+  display: none;
+}
+
+/* 只藏默认那句「使用微信扫一扫登录『云轻软求职』」；
+   .status_succ（扫描成功）与 .status_fail（你已取消）留着，那是登录反馈 */
+.impowerBox .info .status_browser {
+  display: none;
+}
+
+/* 码定宽居中，两态切换时不左右跳 */
+.normalPanel .panelContent,
+.normalPanel .wrp_code {
+  width: 168px;
+  margin: 0 auto;
+}
+
+.impowerBox .qrcode {
+  display: block;
+  width: 168px;
+  height: 168px;
+  margin: 0;
+  border: 0;
+}
+
+.web_qrcode_switch_wrp {
+  margin-top: 12px;
+}
+
+/* 快捷登录面板收到和码同一档视觉高度 */
+.qlogin_user_avatar {
+  width: 64px;
+  height: 64px;
+}
+
+.qlogin_user_nickname {
+  margin-top: 10px;
+  margin-bottom: 16px;
+}

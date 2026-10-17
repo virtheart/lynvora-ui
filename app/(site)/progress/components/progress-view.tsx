@@ -1,0 +1,53 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import AntdDark from "@/components/antd-dark";
+import FadeContent from "@/components/FadeContent";
+import ProgressHeader, { totalOf } from "./progress-header";
+import ProgressList from "./progress-list";
+import ProgressTabs from "./progress-tabs";
+import { useProgress } from "../hooks/use-progress";
+import type { Application } from "@/lib/types/progress";
+
+// 页面容器：筛选与展开状态只有这里持有，其余都是无状态展示件。
+// 记录/编辑弹窗与撤销条属于投递数据层的变更入口，数据层就位前不挂——
+// 接口接上后把 onRecord/onEdit 换成打开弹窗的真实回调即可。
+export default function ProgressView() {
+  const { filters, patch, items, counts, funnel, loading } = useProgress();
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const toggle = useCallback((id: string) => {
+    setExpandedId((prev) => (prev === id ? null : id));
+  }, []);
+
+  const onRecord = useCallback((_id: string) => {}, []);
+  const onEdit = useCallback((_app: Application) => {}, []);
+
+  return (
+    <AntdDark>
+      <FadeContent blur duration={800} className="h-full">
+        <div className="h-full overflow-y-auto rounded-2xl">
+          <div className="flex flex-col gap-4 p-6">
+            <ProgressHeader funnel={funnel} counts={counts} />
+
+            <ProgressTabs
+              stage={filters.stage}
+              counts={counts}
+              total={totalOf(counts)}
+              onChange={(stage) => patch({ stage })}
+            />
+
+            <ProgressList
+              items={items}
+              loading={loading}
+              expandedId={expandedId}
+              onToggle={toggle}
+              onRecord={onRecord}
+              onEdit={onEdit}
+            />
+          </div>
+        </div>
+      </FadeContent>
+    </AntdDark>
+  );
+}

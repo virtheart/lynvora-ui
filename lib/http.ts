@@ -1,0 +1,67 @@
+"use client";
+
+/**
+ * 后端请求的唯一出口：基址、统一信封、token 注入、失败形状都收在这一处。
+ * 业务代码只调 {@link api}，不要各自 fetch——各写一遍，信封与 401 处理迟早会漂。
+ *
+ * <p>本模块不存登录态：token 由 auth 模块通过 {@link setTokenProvider} 提供一个读取函数
+ * （每次请求现取，刷新页面、跨标签页换号都能拿到最新的），401 时通过
+ * {@link setUnauthorizedHandler} 通知 auth 清理。依赖方向是 auth → http，单向，不成环。
+ */
+
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api";
+
+/**
+ * 后端地址默认走同源相对路径 /api，由 next.config.ts 的 rewrites 代理到后端。
+ *
+ * <p>同源是刻意的：页面无论在 localhost、内网穿透域名还是生产域名下打开，接口都与页面
+ * 同源——HTTPS 页面直接请求 http:// 后端会被浏览器当混合内容拦掉，跨域也要后端放行。
+ * 确需直连另一个后端地址时才用 {@code NEXT_PUBLIC_API_BASE} 覆盖（构建期内联，换地址要重打镜像）。
+ */
+
+/** 后端失败：HTTP 状态码 + 一句给人看的原因。调用方 catch 它，别再解析响应体 */
+export class ApiError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+/** 后端成功与失败共用一个形状，所以判定只看 HTTP 状态与 code */
+type Envelope<T> = { code: number; msg: string; data: T };
+
+/** token 读取函数，由 auth 模块注册；请求时现取，不缓存副本 */
+let tokenProvider: () => string | null = () => null;
+
+export function setTokenProvider(provider: () => string | null): void {
+  tokenProvider = provider;
+}
+
+/** 收到 401 时的动作（清本地登录态），由 auth 模块注册 */
+let onUnauthorized: (() => void) | null = null;
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler;
+}
+
+/**
+ * 带 token 的 JSON 请求。成功返回信封里的 data；失败抛 {@link ApiError}
+ * （401 会先触发清理登录态的钩子）。
+ */
+export async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const token = tokenProvider();
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: token } : {}),
+      ...(init?.headers ?? {}),
+    },
+  });
+  const body = (await response.json().catch(() => null)) as Envelope<T> | null;
+  if (!response.ok || body == null || body.code !== 200) {
+    if (response.status === 401) onUnauthorized?.();
+    throw new ApiError(response.status, body?.msg ?? "服务端异常，请稍后重试");
+  }
+  return body.data;
+}
