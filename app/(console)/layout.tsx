@@ -8,9 +8,12 @@ import ConsoleSidebar from "./components/console-sidebar";
 // 后台与前台同一套壳：磨砂背景 + 侧栏 + 内容卡，只差导航项和登录页位置。
 // 整组留到客户端流式渲染：后台页未登录进不来、进来就要发请求，静态 HTML 没有价值，
 // 而 antd 控件一旦进预渲染就会因为读时钟当场报错。
+//
+// requireAdmin 是硬门：非管理员一个字节都拿不到，直接退回后台登录页去看说明——
+// 不是"进去了但数据 403"。后端每个接口另有 @SaCheckRole(admin)，这道门只负责别让人白看骨架。
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
   return (
-    <AuthGuard loginPath="/console/login">
+    <AuthGuard loginPath="/console/login" requireAdmin forbiddenPath="/console/login">
       <AntdDark>
         <GlassBackground className="pointer-events-none fixed inset-0 -z-10" />
         <div className="flex h-dvh gap-3 p-3">

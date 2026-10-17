@@ -1,8 +1,8 @@
-import type { Job } from "@/lib/types/jobs";
+import { batchLabel, type Job } from "@/lib/types/jobs";
 
 export default function JobTags({ job }: { job: Job }) {
-  // 社招没有届，筛掉 undefined 而不是渲染出一个空标签
-  const tags = [job.batch, job.ownership, job.audience, job.industry].filter(
+  // 社招没有届，batchLabel 会返回「社会招聘」而不是空串；再滤掉字典里查不到行业名的空位
+  const tags = [batchLabel(job), job.ownership, job.industry].filter(
     (tag): tag is string => Boolean(tag),
   );
 

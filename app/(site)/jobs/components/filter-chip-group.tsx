@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-function Chip({
+export function Chip({
   active = false,
   onClick,
   children,

@@ -3,16 +3,20 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button, Input } from "antd";
-import { Lock, User } from "lucide-react";
+import { Lock, ShieldAlert, User } from "lucide-react";
 import AntdDark from "@/components/antd-dark";
-import { signIn, useAuthReady } from "@/lib/services/auth";
+import { signIn, signOut, useAuthReady } from "@/lib/services/auth";
+import { isAdminAccount } from "@/lib/types/account";
 
 /**
  * 后台登录卡。
  *
- * 一个决定点：本地会话确认到位后，已经有会话就进 /console——is-concurrent=false，
+ * <p>一个决定点：本地会话确认到位后，已经有会话就进 /console——is-concurrent=false，
  * 在这里再签一次会顶掉手上的旧 token，所以这页对已登录的人没有意义。
  * 后端没起来时 ready 仍会就位、auth 为 null，表单照常摆，提交失败自然暴露原因。
+ *
+ * <p>登录成功不等于能进后台：非管理员在这里就停住并说明原因，
+ * 而不是先放进 /console 再让接口一个个报 403。
  */
 export default function ConsoleLoginCard() {
   const router = useRouter();
@@ -22,12 +26,18 @@ export default function ConsoleLoginCard() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (ready && auth) router.replace("/console");
-  }, [ready, auth, router]);
+  const admin = auth ? isAdminAccount(auth.user) : false;
 
-  // 登录态没确认前、或已经有去处时，不摆表单
-  if (!ready || auth) return null;
+  useEffect(() => {
+    if (ready && auth && admin) router.replace("/console");
+  }, [ready, auth, admin, router]);
+
+  // 登录态没确认前不摆表单
+  if (!ready) return null;
+  // 已登录但不是管理员：给说明和出口，别静默跳走
+  if (auth && !admin) return <NoAccess nickname={auth.user.nickname} />;
+  // 是管理员，正在跳后台
+  if (auth) return null;
 
   const submit = async () => {
     if (!username.trim() || !password) {
@@ -37,10 +47,12 @@ export default function ConsoleLoginCard() {
     setPending(true);
     setError("");
     try {
-      await signIn(username.trim(), password);
-      router.replace("/console");
+      const next = await signIn(username.trim(), password);
+      // 非管理员不跳：上面的 NoAccess 面板会接管这一页
+      if (isAdminAccount(next.user)) router.replace("/console");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "登录失败，请重试。");
+    } finally {
       setPending(false);
     }
   };
@@ -74,6 +86,43 @@ export default function ConsoleLoginCard() {
 
           <Button size="large" type="primary" block loading={pending} disabled={pending} onClick={submit}>
             登录
+          </Button>
+        </div>
+      </div>
+    </AntdDark>
+  );
+}
+
+/** 已登录但没有后台权限：不提供"重试"假动作，只给切换账号与回前台两个真出口 */
+function NoAccess({ nickname }: { nickname: string }) {
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+
+  const switchAccount = async () => {
+    setPending(true);
+    try {
+      await signOut();
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <AntdDark>
+      <div className="w-full max-w-[380px] rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-center shadow-2xl shadow-black/40 backdrop-blur-xl">
+        <ShieldAlert size={20} className="mx-auto text-amber-300" />
+        <h2 className="mt-3 text-base font-semibold text-white">当前账号没有后台权限</h2>
+        <p className="mt-2 text-xs leading-5 text-zinc-400">
+          「{nickname}」已登录，但后台只对管理员开放。
+          <br />
+          如果是账号角色配错了，请联系管理员；否则请换用管理员账号。
+        </p>
+        <div className="mt-5 flex items-center justify-center gap-2">
+          <Button size="small" loading={pending} onClick={switchAccount}>
+            切换账号
+          </Button>
+          <Button size="small" type="primary" onClick={() => router.replace("/dashboard")}>
+            返回前台
           </Button>
         </div>
       </div>

@@ -1,18 +1,14 @@
-import { Button, Input, Select } from "antd";
+import { Button, Input } from "antd";
 import { Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { BATCHES } from "@/lib/types/jobs";
 
 const DEBOUNCE_MS = 250;
 
-// 关键词草稿留在本组件：不然每敲一个字都会重渲染整棵筛选树和职位列表
+// 关键词草稿留在本组件：不然每敲一个字都会重渲染整棵筛选树和职位列表。
+// 批次维度已经挪进筛选面板（届 + 招聘季两列），这里只留搜索框。
 export default function JobsSearchBar({
-  batch,
-  onBatchChange,
   onKeyword,
 }: {
-  batch: string[];
-  onBatchChange: (value: string[]) => void;
   onKeyword: (value: string) => void;
 }) {
   const [keyword, setKeyword] = useState("");
@@ -42,20 +38,10 @@ export default function JobsSearchBar({
         allowClear
         variant="filled"
         prefix={<Search size={16} className="text-zinc-500" />}
-        placeholder="搜索公司、岗位或关键词"
+        placeholder="搜索岗位或公司名称"
         value={keyword}
         onChange={(event) => setKeyword(event.target.value)}
         onPressEnter={submitNow}
-      />
-      <Select
-        className="w-44 shrink-0"
-        mode="multiple"
-        allowClear
-        variant="filled"
-        placeholder="批次"
-        value={batch}
-        options={BATCHES.map((value) => ({ value, label: value }))}
-        onChange={onBatchChange}
       />
       <Button type="primary" className="shrink-0" onClick={submitNow}>
         搜索职位

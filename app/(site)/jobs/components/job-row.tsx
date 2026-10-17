@@ -1,7 +1,6 @@
 import { memo } from "react";
 import Link from "next/link";
 import type { Job } from "@/lib/types/jobs";
-import { formatCities } from "@/lib/types/jobs-fields";
 import JobActions from "../../components/job-actions";
 import JobBadge from "./job-badge";
 import JobMeta from "./job-meta";
@@ -17,7 +16,7 @@ export default memo(function JobRow({ job }: { job: Job }) {
       </h3>
       <p className="min-w-0 flex-1 truncate text-xs text-zinc-400">
         {job.company}
-        <span className="text-zinc-600"> · {formatCities(job.cities)}</span>
+        <span className="text-zinc-600"> · {job.city ?? "城市未注明"}</span>
       </p>
       <div className="hidden w-56 shrink-0 lg:block">
         <JobTags job={job} />

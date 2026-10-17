@@ -22,6 +22,7 @@ export default function JobsView() {
     stats,
     applied,
     loading,
+    error,
     lock,
     lockReason,
     ended,
@@ -42,11 +43,7 @@ export default function JobsView() {
             <JobsHeader stats={stats} applied={applied} />
 
             <Panel className="p-3">
-              <JobsSearchBar
-                batch={filters.batch}
-                onBatchChange={(batch) => patch({ batch })}
-                onKeyword={(keyword) => patch({ keyword })}
-              />
+              <JobsSearchBar onKeyword={(keyword) => patch({ keyword })} />
             </Panel>
 
             <JobsFilterPanel filters={filters} onPatch={patch} />
@@ -65,6 +62,7 @@ export default function JobsView() {
               view={view}
               loading={loading}
               ended={ended}
+              error={error}
               lock={lock}
               onUnlock={unlock}
               onLoadMore={loadMore}

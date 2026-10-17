@@ -14,27 +14,24 @@ const CHIP_LG =
   "relative z-10 flex items-center gap-1 text-xs whitespace-nowrap transition-colors";
 
 /**
- * 公告地址与投递地址是岗位自带的两个外网链接，列表、卡片、进展页共用这一份。
- * 标签用字段本名，不叫「官网」：站内那个「记录进展」才是我们的动作，两个入口别撞名。
+ * 公告地址与投递地址是岗位自带的两个外网入口，列表、卡片、详情页共用这一份。
  *
- * 权益边界在这里收口：链接不靠调用方往下传真值，会员才回库取——
- * 静态产物与匿名响应里根本没有这两个值，点了才分叉：没登录去登录，登录了弹会员提示。
+ * <p>两个值由服务端按会员身份裁剪：非会员拿到的就是 null，不是"公告没写"。
+ * 所以这里不再自己判断要不要往下传值，只决定点击后往哪走：
+ * 没登录去登录，登录了弹会员说明。
  */
 export default function JobExternalLinks({
   company,
-  jobId,
-  fallback,
+  announcementUrl,
+  applyUrl,
   size = "sm",
 }: {
   company: string;
-  /** 岗位库里的 id；进展页的记录可能没有，这时退到 fallback */
-  jobId?: string;
-  fallback?: { announcementUrl?: string; applyUrl?: string };
+  announcementUrl?: string | null;
+  applyUrl?: string | null;
   size?: "sm" | "lg";
 }) {
   const { loggedIn, member } = useJobEntitlement();
-  // 公告/投递链接由数据层按会员态回库取（jobLinks），就位前只有调用方给的 fallback
-  const links = member ? { ...fallback } : {};
   const router = useRouter();
   const [asking, setAsking] = useState(false);
   const chip = size === "lg" ? CHIP_LG : CHIP;
@@ -44,11 +41,7 @@ export default function JobExternalLinks({
     else setAsking(true);
   };
 
-  const entry = (
-    label: string,
-    url: string | undefined,
-    icon: React.ReactNode,
-  ) => {
+  const entry = (label: string, url: string | null | undefined, icon: React.ReactNode) => {
     if (member && url) {
       return (
         <Link
@@ -65,7 +58,7 @@ export default function JobExternalLinks({
       );
     }
     if (member) {
-      // 会员也拿不到链接：公告真没给，别把门控的样式套在数据缺失上
+      // 会员也拿不到链接：公告确实没给，别把门控样式套在数据缺失上
       return (
         <span key={label} className={`${chip} cursor-default text-zinc-600`}>
           {icon}
@@ -89,8 +82,8 @@ export default function JobExternalLinks({
 
   return (
     <div className={`flex items-center ${size === "lg" ? "gap-4" : "gap-1.5"}`}>
-      {entry("公告地址", links.announcementUrl, <Megaphone size={12} />)}
-      {entry("投递地址", links.applyUrl, <Send size={12} />)}
+      {entry("公告地址", announcementUrl, <Megaphone size={12} />)}
+      {entry("投递地址", applyUrl, <Send size={12} />)}
       {/* antd Modal 内部读时间，预渲染时是 unstable value：只在真要弹的时候挂载 */}
       {asking && (
         <Modal
@@ -105,7 +98,7 @@ export default function JobExternalLinks({
           onCancel={() => setAsking(false)}
         >
           <p className="text-sm leading-6">
-            免费可见最新 20 条岗位与全部岗位详情；公告原文、网申入口和全量职位库属于会员权益。
+            免费可见最新 20 条岗位；全量职位库、公告原文与网申入口属于会员权益。
           </p>
         </Modal>
       )}

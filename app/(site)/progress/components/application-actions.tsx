@@ -31,11 +31,8 @@ export default function ApplicationActions({
       {/* 按钮一律给，会员与否只决定点了是跳转还是弹提示——藏按钮等于把权益藏起来 */}
       <JobExternalLinks
         company={app.company}
-        jobId={app.jobId}
-        fallback={{
-          announcementUrl: app.announcementUrl,
-          applyUrl: app.applyUrl,
-        }}
+        announcementUrl={app.announcementUrl}
+        applyUrl={app.applyUrl}
       />
       {app.jobId && (
         <Link

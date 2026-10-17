@@ -1,94 +1,124 @@
-import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import JobAccessGate from "./components/job-access-gate";
-import JobDetail from "./components/job-detail";
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { Button, Skeleton } from "antd";
+import { ArrowLeft, Lock } from "lucide-react";
+import AntdDark from "@/components/antd-dark";
+import { ApiError } from "@/lib/http";
+import { fetchJob } from "@/lib/services/jobs";
 import type { Job } from "@/lib/types/jobs";
+import { useJobEntitlement } from "../hooks/use-job-entitlement";
+import JobDetail from "./components/job-detail";
+
+type State =
+  | { status: "loading" }
+  | { status: "ready"; job: Job }
+  | { status: "missing"; message: string }
+  | { status: "locked"; message: string }
+  | { status: "error"; message: string };
 
 /**
- * 职位详情的取数入口。数据层（GET /jobs/:id）就位前没有岗位可取，一律真 404；
- * 接口接上后把函数体换成真实查询即可，返回 undefined 的行为与下面的渲染不用动。
+ * 职位详情。
+ *
+ * <p>取数放客户端：会员态在 localStorage 里，服务端渲染时拿不到 token，
+ * 由服务端去取只会永远拿到匿名视图（连会员也看不到公告与投递链接）。
+ *
+ * <p>页面本身不判断权限：可见范围由接口按会员身份裁剪，
+ * 403 就是「这条在免费范围之外」，其他错误照实显示。
  */
-async function loadJob(_id: string): Promise<Job | undefined> {
-  return undefined;
-}
+export default function JobDetailPage() {
+  const params = useParams<{ id: string }>();
+  const id = params.id;
+  const [state, setState] = useState<State>({ status: "loading" });
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}): Promise<Metadata> {
-  const { id } = await params;
-  const found = await loadJob(id);
-  if (!found) return { title: "职位不存在" };
-  // 公告/投递链接由客户端按会员态回库取（见 JobExternalLinks），出参不再在这里剥
-  const job = found;
+  useEffect(() => {
+    if (!id) return;
+    let alive = true;
+    setState({ status: "loading" });
 
-  const scope = job.batch ? `${job.batch}校园招聘` : "社会招聘";
+    fetchJob(id)
+      .then((job) => {
+        if (alive) setState({ status: "ready", job });
+      })
+      .catch((cause: unknown) => {
+        if (!alive) return;
+        const message = cause instanceof Error ? cause.message : "岗位加载失败";
+        const code = cause instanceof ApiError ? cause.code : undefined;
+        setState({ status: code === 403 ? "locked" : code === 404 ? "missing" : "error", message });
+      });
 
-  return {
-    title: `${job.title}｜${job.company} ${scope} - Lynvora`,
-    description: `${job.company}（${job.companyFullName}）${scope}「${job.title}」：base ${job.cities.join("、")}，面向${job.audience}，${job.workType}，${
-      job.deadline ? `截止 ${job.deadline}` : job.rolling ? "招满即止" : "截止时间见公告"
-    }。`,
-    alternates: { canonical: `/jobs/${job.id}` },
-  };
-}
-
-/** 只填我们真有的字段：没有依据就别写，搜索引擎会把编出来的值当误导。薪资一律不进结构化数据 */
-function jobPostingJsonLd(job: Job) {
-  return {
-    "@context": "https://schema.org",
-    "@type": "JobPosting",
-    title: job.title,
-    description: [job.about, ...job.duties].join(" "),
-    datePosted: job.listedAt,
-    ...(job.deadline
-      ? { validThrough: `${job.deadline}T23:59:59+08:00` }
-      : {}),
-    hiringOrganization: {
-      "@type": "Organization",
-      name: job.company,
-      legalName: job.companyFullName,
-    },
-    occupationalCategory: job.industry,
-    employmentType: job.workType === "实习" ? "INTERN" : "FULL_TIME",
-    experienceLevel: "ENTRY_LEVEL",
-    educationLevel: job.educationFloor,
-    jobLocation: job.cities.map((city) => ({
-      "@type": "Place",
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: city,
-        addressCountry: "CN",
-      },
-    })),
-    // 不输出 baseSalary 与 directUrl：薪资不由平台转述，网申链接是会员内容
-  };
-}
-
-export default async function Page({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const found = await loadJob(id);
-  if (!found) notFound();
-  const job = found;
+    return () => {
+      alive = false;
+    };
+  }, [id]);
 
   return (
-    <>
-      {/* 结构化数据是给他最初那个目标用的：搜索引擎读得出这是一条什么岗位。
-          文案将来来自后端，所以把 < 转义掉，防止内容里出现 </script> 提前闭合标签 */}
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify(jobPostingJsonLd(job)).replace(/</g, "\\u003c"),
-        }}
-      />
-      <JobAccessGate>
-        <JobDetail job={job} related={[]} />
-      </JobAccessGate>
-    </>
+    <AntdDark>
+      <div className="h-full overflow-y-auto rounded-2xl">
+        <div className="flex flex-col gap-4 p-6">
+          <BackLink />
+          {state.status === "loading" && <Loading />}
+          {state.status === "ready" && <JobDetail job={state.job} />}
+          {state.status === "missing" && <Centered title="职位不存在" hint={state.message} />}
+          {state.status === "error" && <Centered title="岗位加载失败" hint={state.message} />}
+          {state.status === "locked" && <Locked message={state.message} />}
+        </div>
+      </div>
+    </AntdDark>
+  );
+}
+
+function BackLink() {
+  return (
+    <Link
+      href="/jobs"
+      className="flex w-fit items-center gap-1.5 text-xs text-zinc-500 transition-colors hover:text-white"
+    >
+      <ArrowLeft size={14} />
+      返回岗位库
+    </Link>
+  );
+}
+
+function Loading() {
+  return (
+    <div className="flex flex-col gap-4">
+      <Skeleton active title={{ width: "40%" }} paragraph={{ rows: 2 }} />
+      <Skeleton active title={{ width: "25%" }} paragraph={{ rows: 5 }} />
+    </div>
+  );
+}
+
+function Centered({ title, hint }: { title: string; hint: string }) {
+  return (
+    <div className="flex flex-col items-center gap-2 py-24 text-center">
+      <p className="text-sm font-medium text-zinc-200">{title}</p>
+      <p className="text-xs text-zinc-500">{hint}</p>
+      <Link href="/jobs" className="mt-2 text-xs text-accent hover:opacity-80">
+        去岗位库看看
+      </Link>
+    </div>
+  );
+}
+
+/** 免费集之外的岗位：这不是「没找到」，而是一道权益门 */
+function Locked({ message }: { message: string }) {
+  const { loggedIn, lockReason } = useJobEntitlement();
+  const router = useRouter();
+  const to = lockReason === "membership" ? "/benefits" : "/login";
+
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-16 text-center">
+      <Lock size={18} className="text-zinc-500" />
+      <p className="text-sm font-medium text-zinc-200">{message}</p>
+      <p className="max-w-md text-xs leading-5 text-zinc-500">
+        免费范围是库内最新 20 条岗位，搜索也只在这个范围内进行；全量职位库与公告、投递地址属于会员权益。
+      </p>
+      <Button type="primary" size="small" onClick={() => router.push(to)}>
+        {loggedIn ? "开通会员" : "登录查看"}
+      </Button>
+    </div>
   );
 }

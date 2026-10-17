@@ -1,7 +1,7 @@
 import { Button, Empty, Skeleton } from "antd";
 import { Lock } from "lucide-react";
 import { useEffect, useRef } from "react";
-import type { Job, JobLock } from "@/lib/types/jobs";
+import { FREE_PREVIEW_LIMIT, type Job, type JobLock } from "@/lib/types/jobs";
 import JobCard from "./job-card";
 import JobRow from "./job-row";
 import type { JobsView } from "./jobs-toolbar";
@@ -17,11 +17,43 @@ function CardSkeleton() {
   );
 }
 
+/**
+ * 权益提示块。
+ *
+ * <p>被挡住的条数一定要报出来：用户得知道"库里还有"而不是"翻完了"。
+ * 未登录与已登录非会员的边界是同一条（最新 20 条），差别只在出口：去登录还是去开通。
+ */
+function LockBlock({
+  lock,
+  onUnlock,
+}: {
+  lock: JobLock;
+  onUnlock: () => void;
+}) {
+  return (
+    <div className="mt-4 flex flex-col items-center gap-3 rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-8 text-center">
+      <Lock size={16} className="text-zinc-500" />
+      <p className="text-sm text-zinc-300">
+        {lock.reason === "membership"
+          ? `还有 ${lock.hidden} 条符合这些条件的岗位，与全部公告、投递地址一起属于会员权益`
+          : `还有 ${lock.hidden} 条符合这些条件的岗位，登录后可继续查看`}
+      </p>
+      <p className="text-[11px] text-zinc-500">
+        免费范围是库内最新 {FREE_PREVIEW_LIMIT} 条岗位，搜索也只在这个范围内进行。
+      </p>
+      <Button type="primary" size="small" onClick={onUnlock}>
+        {lock.reason === "membership" ? "开通会员" : "登录查看"}
+      </Button>
+    </div>
+  );
+}
+
 export default function JobList({
   jobs,
   view,
   loading,
   ended,
+  error,
   lock,
   onUnlock,
   onLoadMore,
@@ -31,6 +63,7 @@ export default function JobList({
   view: JobsView;
   loading: boolean;
   ended: boolean;
+  error: string;
   lock?: JobLock;
   onUnlock: () => void;
   onLoadMore: () => void;
@@ -70,8 +103,22 @@ export default function JobList({
     );
   }
 
+  if (error) {
+    return (
+      <div className="flex flex-col items-center gap-3 py-20">
+        <Empty description={error} />
+        <Button size="small" onClick={onResetFilters}>
+          清空筛选条件
+        </Button>
+      </div>
+    );
+  }
+
   if (!jobs.length) {
-    // 空结果不能是死路：筛出来的空和库里没有是两回事，先给一条能走回去的路
+    // 空结果分两种：查空了，和"命中的都在免费范围外"——后者是升级入口，不是死路
+    if (lock && lock.hidden > 0) {
+      return <LockBlock lock={lock} onUnlock={onUnlock} />;
+    }
     return (
       <div className="flex flex-col items-center gap-3 py-20">
         <Empty description="没有符合这些条件的岗位" />
@@ -95,18 +142,7 @@ export default function JobList({
       </div>
       <div ref={sentinel} aria-hidden className="h-px" />
       {lock && lock.hidden > 0 ? (
-        // 被权益挡住的条数要报出来：用户得知道库里还有货，而不是"翻完了"
-        <div className="mt-4 flex flex-col items-center gap-3 rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-6 py-8 text-center">
-          <Lock size={16} className="text-zinc-500" />
-          <p className="text-sm text-zinc-300">
-            还有 {lock.hidden} 条岗位
-            {lock.reason === "membership" ? "与全部公告、投递地址" : ""}
-            {lock.reason === "membership" ? "为会员权益" : "需要登录后查看"}
-          </p>
-          <Button type="primary" size="small" onClick={onUnlock}>
-            {lock.reason === "membership" ? "开通会员" : "登录查看"}
-          </Button>
-        </div>
+        <LockBlock lock={lock} onUnlock={onUnlock} />
       ) : (
         ended && (
           <p className="py-3 text-center text-xs text-zinc-600">

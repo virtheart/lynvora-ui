@@ -21,7 +21,13 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api";
 
 /** 后端失败：HTTP 状态码 + 一句给人看的原因。调用方 catch 它，别再解析响应体 */
 export class ApiError extends Error {
-  constructor(readonly status: number, message: string) {
+  /**
+   * @param status HTTP 状态码
+   * @param message 后端给的提示
+   * @param code   信封里的业务码。后端的业务异常统一走 HTTP 200 + body.code，
+   *               要区分「没权限 / 不存在」只能看它，不能靠匹配提示文案
+   */
+  constructor(readonly status: number, message: string, readonly code?: number) {
     super(message);
     this.name = "ApiError";
   }
@@ -61,7 +67,7 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const body = (await response.json().catch(() => null)) as Envelope<T> | null;
   if (!response.ok || body == null || body.code !== 200) {
     if (response.status === 401) onUnauthorized?.();
-    throw new ApiError(response.status, body?.msg ?? "服务端异常，请稍后重试");
+    throw new ApiError(response.status, body?.msg ?? "服务端异常，请稍后重试", body?.code);
   }
   return body.data;
 }

@@ -18,7 +18,7 @@ export default function JobsHeader({
         <StatCells
           cells={[
             { value: stats.available, label: "当前可投递" },
-            { value: stats.upcoming, label: "待开放" },
+            { value: stats.total, label: "匹配岗位" },
             { value: applied, label: "已投递" },
           ]}
         />
