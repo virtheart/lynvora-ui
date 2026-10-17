@@ -1,16 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import type { Notification } from "@/lib/types/notifications";
+import { readNotification, useRecentNotifications } from "@/lib/services/notifications-store";
 
 const ROW =
   "flex items-start gap-2.5 px-4 py-2.5 transition-colors hover:bg-white/10";
 
 export default function NotificationPopover() {
-  // 通知数据后端就位前没有来源：弹窗固定摆「暂无通知」，接上后换成真实列表
-  const items: Notification[] = [];
-  const latest = items.slice(0, 3);
-  const unread = items.reduce((count, item) => count + (item.read ? 0 : 1), 0);
+  const items = useRecentNotifications(3);
+  const unread = items.filter((item) => !item.read).length;
 
   return (
     <div>
@@ -19,12 +17,21 @@ export default function NotificationPopover() {
         <p className="text-[11px] text-zinc-500">{unread} 条未读</p>
       </div>
 
-      {latest.length === 0 ? (
+      {items.length === 0 ? (
         <p className="px-4 pb-4 text-sm text-zinc-400">暂无通知</p>
       ) : (
         <div className="border-t border-white/[0.06] py-1">
-          {latest.map((item) => (
-            <Link key={item.id} href={item.href} className={ROW}>
+          {items.map((item) => (
+            <Link
+              key={item.id}
+              // href 可能是 null（没有可去的地方）：整行降级成按钮，只标已读
+              href={item.href ?? "#"}
+              onClick={() => {
+                if (!item.href) return;
+                void readNotification(item.id);
+              }}
+              className={ROW}
+            >
               <span
                 aria-hidden
                 className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
@@ -36,7 +43,7 @@ export default function NotificationPopover() {
                   {item.title}
                 </span>
                 <span className="mt-0.5 block text-[11px] tabular-nums text-zinc-500">
-                  {item.at}
+                  {item.content}
                 </span>
               </span>
             </Link>

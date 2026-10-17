@@ -10,14 +10,12 @@ export default function ProgressList({
   expandedId,
   onToggle,
   onRecord,
-  onEdit,
 }: {
   items: Application[];
   loading: boolean;
   expandedId: string | null;
   onToggle: (id: string) => void;
   onRecord: (id: string) => void;
-  onEdit: (app: Application) => void;
 }) {
   if (loading) {
     return (
@@ -47,7 +45,6 @@ export default function ProgressList({
           expanded={expandedId === app.id}
           onToggle={onToggle}
           onRecord={onRecord}
-          onEdit={onEdit}
         />
       ))}
     </div>

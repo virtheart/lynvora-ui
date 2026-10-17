@@ -3,6 +3,7 @@ import Panel from "@/components/panel";
 import { NOT_SPECIFIED } from "@/lib/types/jobs-fields";
 import { batchLabel, jobProgress, type Job } from "@/lib/types/jobs";
 import JobActions from "../../../components/job-actions";
+import RecordApplicationButton from "./record-application-button";
 import JobBadge from "../../components/job-badge";
 
 const CHIP =
@@ -81,6 +82,7 @@ export default function JobDetail({ job }: { job: Job }) {
 
         <div className="flex shrink-0 flex-col items-end gap-2">
           <JobActions job={job} size="lg" />
+          <RecordApplicationButton positionId={job.id} />
           <p className="text-[11px] tabular-nums text-zinc-500">
             {job.deadline ? `${formatDate(job.deadline)} 截止` : "截止时间见公告"}
           </p>

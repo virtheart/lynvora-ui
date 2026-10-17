@@ -1,13 +1,22 @@
 "use client";
 
 import { Bell } from "lucide-react";
+import { useUnreadCount } from "@/lib/services/notifications-store";
 
-// 通知数据后端就位前没有来源：铃铛不亮红点。
-// 接上 /notifications 后这里换成真实未读数（来源与 useNotifications 一致）。
 export default function NotificationBell() {
+  const unread = useUnreadCount();
+
   return (
     <span className="relative">
       <Bell size={18} strokeWidth={2} />
+      {unread > 0 && (
+        <span
+          className="absolute -right-1 -top-1 flex h-3.5 min-w-3.5 items-center justify-center rounded-full bg-accent px-1 text-[9px] font-medium leading-none text-black"
+          aria-label={`${unread} 条未读`}
+        >
+          {unread > 99 ? "99+" : unread}
+        </span>
+      )}
     </span>
   );
 }

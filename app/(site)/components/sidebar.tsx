@@ -5,6 +5,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Briefcase, ClipboardList, FileText, LayoutDashboard, MessageSquare } from "lucide-react";
+import { useCurrentUser } from "@/lib/services/auth";
+import {
+  loadNotifications,
+  resetNotifications,
+} from "@/lib/services/notifications-store";
 import AccountPopover from "./account-popover";
 import NotificationBell from "./notification-bell";
 import NotificationPopover from "./notification-popover";
@@ -194,6 +199,17 @@ function RailRow({
 export default function Sidebar() {
   const pathname = usePathname();
   const [expanded, setExpanded] = useState(true);
+  const user = useCurrentUser();
+
+  // 通知在侧栏层级拉一次：铃铛、弹窗、通知页共用同一份 store。
+  // 退出（user 变空）时清掉，换号才不会看到上一个人的红点。
+  useEffect(() => {
+    if (user) {
+      void loadNotifications(user.id);
+      return;
+    }
+    resetNotifications();
+  }, [user?.id]);
 
   return (
     <aside

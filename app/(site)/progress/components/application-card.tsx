@@ -19,13 +19,11 @@ function ApplicationCard({
   expanded,
   onToggle,
   onRecord,
-  onEdit,
 }: {
   app: Application;
   expanded: boolean;
   onToggle: (id: string) => void;
   onRecord: (id: string) => void;
-  onEdit: (app: Application) => void;
 }) {
   const stage = stageOf(app);
 
@@ -57,7 +55,6 @@ function ApplicationCard({
         <ApplicationActions
           app={app}
           onRecord={onRecord}
-          onEdit={onEdit}
         />
 
         <button

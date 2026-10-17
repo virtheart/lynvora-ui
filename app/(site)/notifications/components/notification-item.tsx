@@ -2,13 +2,7 @@
 
 import { memo } from "react";
 import Link from "next/link";
-import {
-  CalendarClock,
-  Gauge,
-  Sparkles,
-  Trash2,
-  Video,
-} from "lucide-react";
+import { CalendarClock, CreditCard, Crown, Gauge, Trash2 } from "lucide-react";
 import type {
   Notification,
   NotificationKind,
@@ -16,13 +10,21 @@ import type {
 
 const ICON: Record<NotificationKind, typeof CalendarClock> = {
   deadline: CalendarClock,
-  interview: Video,
-  agent: Sparkles,
+  membership: Crown,
+  credit: CreditCard,
   system: Gauge,
 };
 
 const ACTION =
   "text-xs text-zinc-500 transition-colors hover:text-white";
+
+/** 时间只显示到分：通知是"刚才 / 今天 / 三天前"这种粒度，秒没有信息量 */
+function timeLabel(at: string): string {
+  const date = new Date(at);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getMonth() + 1}月${date.getDate()}日 ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 function NotificationItem({
   item,
@@ -33,7 +35,7 @@ function NotificationItem({
   onRead: (id: string) => void;
   onRemove: (id: string) => void;
 }) {
-  const Icon = ICON[item.kind];
+  const Icon = ICON[item.type] ?? ICON.system;
 
   return (
     <article
@@ -67,20 +69,22 @@ function NotificationItem({
             {item.title}
           </h3>
           <span className="ml-auto shrink-0 text-[11px] tabular-nums text-zinc-600">
-            {item.at}
+            {timeLabel(item.at)}
           </span>
         </div>
 
-        <p className="mt-1 text-xs leading-5 text-zinc-400">{item.body}</p>
+        <p className="mt-1 text-xs leading-5 text-zinc-400">{item.content}</p>
 
         <div className="mt-2 flex items-center gap-4">
-          <Link
-            href={item.href}
-            onClick={() => onRead(item.id)}
-            className="text-xs text-accent hover:underline"
-          >
-            去处理
-          </Link>
+          {item.href && (
+            <Link
+              href={item.href}
+              onClick={() => onRead(item.id)}
+              className="text-xs text-accent hover:underline"
+            >
+              去处理
+            </Link>
+          )}
           {!item.read && (
             <button
               type="button"

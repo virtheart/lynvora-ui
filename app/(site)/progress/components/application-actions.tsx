@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Info, Pencil } from "lucide-react";
+import { Info } from "lucide-react";
 import JobExternalLinks from "../../components/job-external-links";
 import type { Application } from "@/lib/types/progress";
 
@@ -13,11 +13,9 @@ const ICON =
 export default function ApplicationActions({
   app,
   onRecord,
-  onEdit,
 }: {
   app: Application;
   onRecord: (id: string) => void;
-  onEdit: (app: Application) => void;
 }) {
   return (
     <div className="flex shrink-0 items-center gap-1.5">
@@ -43,14 +41,6 @@ export default function ApplicationActions({
           <Info size={13} />
         </Link>
       )}
-      <button
-        type="button"
-        aria-label={`编辑 ${app.company} 的时间线`}
-        onClick={() => onEdit(app)}
-        className={ICON}
-      >
-        <Pencil size={13} />
-      </button>
     </div>
   );
 }

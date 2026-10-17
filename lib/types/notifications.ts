@@ -1,23 +1,25 @@
-// 通知的读取模型与分类。数据层（GET /notifications 与已读/删除）就位前这里只有类型、
-// 分类常量与未读计数——列表来源接上后端后补，组件不用动。
+// 通知的读取模型与分类。字段与后端 vo/NotificationVO 对齐（type/content，不是 kind/body）：
+// 少一层映射，就少一处会悄悄对不上的地方。
 
-export type NotificationKind = "deadline" | "interview" | "agent" | "system";
+export type NotificationKind = "deadline" | "membership" | "credit" | "system";
 
 export type Notification = {
   id: string;
-  kind: NotificationKind;
+  type: NotificationKind;
   title: string;
-  body: string;
-  at: string;
-  href: string;
+  content: string;
+  /** 点击跳转的前端路径；没有可去的地方时为 null */
+  href: string | null;
   read: boolean;
+  /** ISO 时间串，展示时本地化 */
+  at: string;
 };
 
 export const KINDS: { value: NotificationKind; label: string }[] = [
   { value: "deadline", label: "截止提醒" },
-  { value: "interview", label: "面试安排" },
-  { value: "agent", label: "AI 任务" },
-  { value: "system", label: "系统与额度" },
+  { value: "membership", label: "会员" },
+  { value: "credit", label: "额度" },
+  { value: "system", label: "系统" },
 ];
 
 export function unreadCount(source: Notification[]): number {

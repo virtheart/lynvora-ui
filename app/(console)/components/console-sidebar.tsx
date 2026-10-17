@@ -3,7 +3,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookMarked, Briefcase, Building2, LayoutDashboard, LogOut, MapPin, ShieldHalf, Users } from "lucide-react";
+import {
+  BookMarked,
+  Briefcase,
+  Building2,
+  LayoutDashboard,
+  LogOut,
+  Mail,
+  MapPin,
+  Settings,
+  ShieldHalf,
+  Users,
+} from "lucide-react";
 import UserAvatar from "@/app/(site)/components/user-avatar";
 import { signOut, useAuth } from "@/lib/services/auth";
 
@@ -15,6 +26,8 @@ const NAV = [
   { href: "/console/roles", label: "角色管理", icon: ShieldHalf },
   { href: "/console/dict", label: "字典管理", icon: BookMarked },
   { href: "/console/regions", label: "城市管理", icon: MapPin },
+  { href: "/console/mail-templates", label: "邮件模板", icon: Mail },
+  { href: "/console/settings", label: "系统配置", icon: Settings },
 ];
 
 const ROW =
