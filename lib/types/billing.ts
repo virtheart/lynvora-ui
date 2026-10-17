@@ -45,12 +45,6 @@ export type AgentCredit = {
   ledger: CreditEntry[];
 };
 
-export type CreditPurchase = {
-  balance: number;
-  grantedCredits: number;
-  amountYuan: number;
-};
-
 /** 1 元 = 100 Credits（10 元 = 1000），与后端 AgentCreditServiceImpl 同源，只用于界面实时换算 */
 export const CREDITS_PER_YUAN = 100;
 

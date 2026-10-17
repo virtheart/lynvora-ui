@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import Panel from "@/components/panel";
 import { useCurrentUser } from "@/lib/services/auth";
-import { fetchPlans, purchaseCredits, subscribePlan } from "@/lib/services/billing";
-import { applyMembership, reloadBilling, useBilling } from "@/lib/services/billing-store";
+import { fetchPlans, type Order, type OrderScene, createOrder, fetchOrder } from "@/lib/services/billing";
+import { reloadBilling, useBilling } from "@/lib/services/billing-store";
 import { creditsFor, MIN_PURCHASE_YUAN, type Plan } from "@/lib/types/billing";
 
 const KIND_LABEL: Record<string, string> = {
@@ -13,6 +13,10 @@ const KIND_LABEL: Record<string, string> = {
   purchase: "购买",
   consume: "消耗",
 };
+
+/** 轮询间隔与上限：支付宝回调通常几秒内到，给 60 秒足够；超时让用户自己查订单 */
+const POLL_INTERVAL_MS = 2500;
+const POLL_TIMEOUT_MS = 60000;
 
 function displayDate(value: string | null | undefined): string {
   if (!value) return "—";
@@ -30,10 +34,43 @@ function displayTime(value: string): string {
 }
 
 /**
+ * 把支付表单 HTML 渲染进页面并自动提交。
+ *
+ * <p>支付宝返回的是一段自动提交的 `<form>`（含签名参数），**不是 URL**——
+ * 拿它当地址跳转只会看到一串 query 参数。必须塞进 DOM 再 submit。
+ */
+function submitPaymentForm(html: string): void {
+  const container = document.createElement("div");
+  container.innerHTML = html;
+  container.style.position = "fixed";
+  container.style.inset = "0";
+  container.style.zIndex = "9999";
+  container.style.background = "rgba(9,9,11,0.72)";
+  container.style.display = "flex";
+  container.style.alignItems = "center";
+  container.style.justifyContent = "center";
+  const note = document.createElement("p");
+  note.textContent = "正在跳转支付宝…";
+  note.style.cssText = "position:absolute;top:24px;color:#a1a1aa;font-size:13px;";
+  container.appendChild(note);
+  document.body.appendChild(container);
+  const form = container.querySelector("form");
+  if (form) {
+    form.submit();
+    return;
+  }
+  // 没有表单说明渠道侧出了问题：别把用户留在遮罩上
+  container.remove();
+}
+
+/**
  * 权益中心：套餐、当前会员与 Agent 额度。
  *
  * <p>三块数据都来自后端：套餐是货架（价格由库里决定），会员与额度是"我的"，
  * 通过 billing store 与账号弹窗共用同一份——这里买完，弹窗里的余额同时变。
+ *
+ * <p>支付走「下单 → 支付宝收银台 → 回调发货」，前台同步跳转只作通知，
+ * 真正认账的是异步回调（以及轮询时的主动查询兜底）。
  */
 export default function BenefitsView() {
   const user = useCurrentUser();
@@ -42,6 +79,8 @@ export default function BenefitsView() {
   const [amount, setAmount] = useState<number | null>(10);
   const [busy, setBusy] = useState<"" | "plan" | "credits">("");
   const [error, setError] = useState("");
+  const [waitingOrder, setWaitingOrder] = useState<string | null>(null);
+  const pollTimer = useRef<number | null>(null);
 
   useEffect(() => {
     fetchPlans()
@@ -55,31 +94,74 @@ export default function BenefitsView() {
     );
   }, [user?.id]);
 
-  const buyPlan = async (plan: Plan) => {
-    setBusy("plan");
+  /** 下单成功后：提交表单跳支付宝，回来按订单号轮询 */
+  const startPolling = useCallback(
+    (orderNo: string) => {
+      setWaitingOrder(orderNo);
+      const startedAt = Date.now();
+      const stop = () => {
+        if (pollTimer.current != null) {
+          window.clearInterval(pollTimer.current);
+          pollTimer.current = null;
+        }
+        setWaitingOrder(null);
+      };
+      pollTimer.current = window.setInterval(() => {
+        if (Date.now() - startedAt > POLL_TIMEOUT_MS) {
+          stop();
+          setError("支付结果确认超时，如已扣款请稍后刷新查看，或联系客服");
+          return;
+        }
+        fetchOrder(orderNo)
+          .then((order: Order) => {
+            if (order.status !== "paid") return;
+            stop();
+            if (user) void reloadBilling(user.id);
+            setError("");
+          })
+          .catch(() => {
+            // 轮询失败不打断：下一轮再试，超时兜底
+          });
+      }, POLL_INTERVAL_MS);
+    },
+    [user],
+  );
+
+  // 从支付宝同步回跳时，渠道会在 return_url 上附加 out_trade_no。
+  // 异步通知多数情况已到，这个轮询是兜底：通知丢了也要让用户看到结果。
+  useEffect(() => {
+    const returned = new URLSearchParams(window.location.search).get("out_trade_no");
+    if (!returned) return;
+    startPolling(returned);
+    // 摘掉参数，刷新页面不会重复轮询
+    window.history.replaceState(null, "", window.location.pathname);
+  }, [startPolling]);
+
+  useEffect(
+    () => () => {
+      if (pollTimer.current != null) window.clearInterval(pollTimer.current);
+    },
+    [],
+  );
+
+  const pay = async (kind: "membership" | "credit", planId?: string, yuan?: number, scene: OrderScene = "pc") => {
+    setBusy(kind === "membership" ? "plan" : "credits");
     setError("");
     try {
-      applyMembership(await subscribePlan(plan.id));
+      const created = await createOrder({ kind, planId, amountYuan: yuan, scene });
+      submitPaymentForm(created.paymentHtml);
+      startPolling(created.order.orderNo);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "开通失败，请稍后重试。");
+      setError(cause instanceof Error ? cause.message : "下单失败，请稍后重试。");
     } finally {
       setBusy("");
     }
   };
 
-  const buyCredits = async () => {
+  const buyPlan = (plan: Plan) => pay("membership", plan.id);
+  const buyCredits = () => {
     if (amount == null || amount < MIN_PURCHASE_YUAN) return;
-    setBusy("credits");
-    setError("");
-    try {
-      await purchaseCredits(amount);
-      // 购买只返回余额，流水要重新拉一次才完整
-      if (user) await reloadBilling(user.id);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "购买失败，请稍后重试。");
-    } finally {
-      setBusy("");
-    }
+    pay("credit", undefined, amount);
   };
 
   const estimate = amount == null ? 0 : creditsFor(amount);
@@ -87,6 +169,11 @@ export default function BenefitsView() {
   return (
     <>
       {error && <p className="text-xs text-rose-300">{error}</p>}
+      {waitingOrder && (
+        <p className="text-xs text-zinc-400">
+          订单 {waitingOrder} 等待支付确认…（付完款请稍候，到账后自动刷新）
+        </p>
+      )}
 
       <Panel className="px-5 py-4">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -123,18 +210,18 @@ export default function BenefitsView() {
 
               <button
                 type="button"
-                disabled={busy !== ""}
+                disabled={busy !== "" || waitingOrder !== null}
                 onClick={() => buyPlan(plan)}
                 className="mt-4 w-full rounded-full bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-200 disabled:opacity-50"
               >
                 {busy === "plan"
-                  ? "处理中…"
+                  ? "下单中…"
                   : membership?.active
                     ? `续费 ¥${plan.price}`
                     : `开通 ¥${plan.price}`}
               </button>
               <p className="mt-2 text-[11px] text-zinc-500">
-                尚未接入支付网关，点击即生效（测试环境行为）
+                点击后跳转支付宝完成支付，支付成功后权益自动到账
               </p>
             </div>
           ))}
@@ -175,11 +262,11 @@ export default function BenefitsView() {
             </p>
             <button
               type="button"
-              disabled={busy !== "" || estimate === 0}
+              disabled={busy !== "" || estimate === 0 || waitingOrder !== null}
               onClick={buyCredits}
               className="mb-0.5 rounded-full bg-white px-4 py-1.5 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-200 disabled:opacity-50"
             >
-              {busy === "credits" ? "处理中…" : "购买"}
+              {busy === "credits" ? "下单中…" : "购买"}
             </button>
           </div>
         </div>

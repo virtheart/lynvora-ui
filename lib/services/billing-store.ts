@@ -69,7 +69,3 @@ export function reloadBilling(ownerId: string): Promise<void> {
   return inflight;
 }
 
-/** 订阅成功后把新会员就地写回，不必等下一次回源 */
-export function applyMembership(membership: Membership): void {
-  emit({ ...state, membership, loaded: true });
-}
