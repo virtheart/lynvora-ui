@@ -50,7 +50,7 @@ export default function CompaniesTable({
             <td className={`${cell} tabular-nums ${quiet}`}>{row.id}</td>
             <td className={`${cell} text-white`}>{row.name}</td>
             <td className={`${cell} text-zinc-400`}>{row.fullName}</td>
-            <td className={`${cell} text-zinc-300`}>{row.industry}</td>
+            <td className={`${cell} text-zinc-300`}>{row.industry ?? row.industryCode}</td>
             <td className={cell}>
               <Tag bordered={false} className="!me-0">
                 {row.ownership}

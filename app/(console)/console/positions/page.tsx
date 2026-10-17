@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button, Input, Modal } from "antd";
 import PositionFormDialog from "./components/position-form-dialog";
 import PositionsTable from "./components/positions-table";
 import Panel from "@/components/panel";
 import type { CompanyOption, PositionRow } from "@/lib/types/console";
+import { cityOptions, type RegionNode } from "@/lib/types/dict";
 import { fetchCompanyOptions, fetchPositions, removePosition, setPositionStatus, upsertPosition } from "@/lib/services/console";
+import { fetchRegions } from "@/lib/services/dict";
 
 const PAGE_SIZE = 20;
 
@@ -20,6 +22,7 @@ export default function ConsolePositionsPage() {
   const [submitted, setSubmitted] = useState("");
   const [rows, setRows] = useState<PositionRow[]>([]);
   const [companies, setCompanies] = useState<CompanyOption[]>([]);
+  const [regions, setRegions] = useState<RegionNode[]>([]);
   const [total, setTotal] = useState(0);
   const [pageNum, setPageNum] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -30,13 +33,15 @@ export default function ConsolePositionsPage() {
 
   const load = useCallback(async () => {
     try {
-      const [page, options] = await Promise.all([
+      const [page, options, regionList] = await Promise.all([
         fetchPositions(submitted, pageNum, PAGE_SIZE),
         fetchCompanyOptions(),
+        fetchRegions(),
       ]);
       setRows(page.records);
       setTotal(page.total);
       setCompanies(options);
+      setRegions(regionList);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "读不到岗位列表。");
     } finally {
@@ -112,6 +117,9 @@ export default function ConsolePositionsPage() {
     setEditing(null);
   };
 
+  // 城市下拉只在行政区划变化时重算，打开弹窗不再重复组装
+  const cities = useMemo(() => cityOptions(regions), [regions]);
+
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
@@ -166,6 +174,7 @@ export default function ConsolePositionsPage() {
         open={formOpen}
         editing={editing}
         companies={companies}
+        cities={cities}
         busy={busy}
         onClose={closeForm}
         onSubmit={save}

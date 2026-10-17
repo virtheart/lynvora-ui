@@ -3,11 +3,13 @@
 import { Form, Input, Modal, Select } from "antd";
 import { useEffect } from "react";
 import { OWNERSHIPS, type CompanyRow } from "@/lib/types/console";
+import { industryOptions, type DictNode } from "@/lib/types/dict";
 
 type FormValues = {
   name: string;
   fullName: string;
-  industry: string;
+  /** 存编码不存名称：字典改名时公司数据不用动 */
+  industryCode: string;
   ownership: string;
   about?: string;
 };
@@ -20,12 +22,14 @@ type FormValues = {
 export default function CompanyFormDialog({
   open,
   editing,
+  industries,
   busy,
   onClose,
   onSubmit,
 }: {
   open: boolean;
   editing: CompanyRow | null;
+  industries: DictNode[];
   busy: boolean;
   onClose: () => void;
   onSubmit: (values: Partial<CompanyRow>) => void;
@@ -39,7 +43,7 @@ export default function CompanyFormDialog({
       form.setFieldsValue({
         name: editing.name,
         fullName: editing.fullName,
-        industry: editing.industry,
+        industryCode: editing.industryCode,
         ownership: editing.ownership,
         about: editing.about ?? undefined,
       });
@@ -66,7 +70,7 @@ export default function CompanyFormDialog({
             id: editing?.id,
             name: values.name,
             fullName: values.fullName,
-            industry: values.industry,
+            industryCode: values.industryCode,
             ownership: values.ownership,
             about: values.about?.trim() || null,
           })
@@ -83,8 +87,13 @@ export default function CompanyFormDialog({
         >
           <Input placeholder="如：深圳市腾讯计算机系统有限公司" maxLength={128} />
         </Form.Item>
-        <Form.Item name="industry" label="行业" rules={[{ required: true, message: "不能为空" }]}>
-          <Input placeholder="如：互联网" maxLength={64} />
+        <Form.Item name="industryCode" label="行业" rules={[{ required: true, message: "不能为空" }]} extra="目录在「字典管理」维护">
+          <Select
+            showSearch
+            optionFilterProp="label"
+            placeholder={industries.length ? "选择行业" : "字典里还没有行业"}
+            options={industryOptions(industries)}
+          />
         </Form.Item>
         <Form.Item name="ownership" label="企业性质" rules={[{ required: true, message: "不能为空" }]}>
           <Select options={OWNERSHIPS.map((value) => ({ value, label: value }))} />

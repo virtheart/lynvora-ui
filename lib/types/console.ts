@@ -4,12 +4,8 @@
 // 口径：**以后端库表为准**。表里没有的列（规模、注册资本、城市、人数、专业清单……）
 // 这里就不声明——契约多出一个字段，页面就会去填一个存不下的值。
 
-/** 内置管理员角色码，与后端 `BuiltInRole.ADMIN_CODE` 同一个字面量，改名字时两边一起改 */
-export const ADMIN_ROLE_CODE = "admin";
-
-export function isAdminAccount(user: { roles: string[] | undefined }): boolean {
-  return user.roles?.includes(ADMIN_ROLE_CODE) ?? false;
-}
+// 角色码与判定定义在账号域，这里转出去，后台组件不必跨域引两次
+export { ADMIN_ROLE_CODE, isAdminAccount } from "./account";
 
 export type RoleRow = {
   id: string;
@@ -30,12 +26,18 @@ export type PageResult<T> = {
   records: T[];
 };
 
+// 字典类型码定义在 dict 域，这里转出去只是为了让后台页面不必跨域引两次
+export { DICT_INDUSTRY } from "./dict";
+
 /** 招录主体。字段与 vh_company 一一对应 */
 export type CompanyRow = {
   id: string;
   name: string;
   fullName: string;
-  industry: string;
+  /** 行业编码，指向 vh_dict(type=industry) */
+  industryCode: string;
+  /** 按编码解析出的行业名，只用于展示；字典里查不到时为 null */
+  industry: string | null;
   ownership: string;
   about: string | null;
   status: number;
@@ -61,6 +63,10 @@ export type CompanyOption = {
 export type PositionRow = {
   id: string;
   companyId: string;
+  /** 工作城市编码，指向 vh_region.adcode；null = 未注明 */
+  cityCode: string | null;
+  /** 按编码解析出的城市名，只用于展示 */
+  city: string | null;
   title: string;
   /** "2027 届"记 2027；社会招聘为 null */
   batchYear: number | null;

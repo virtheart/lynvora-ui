@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Briefcase, Building2, LayoutDashboard, LogOut, ShieldHalf, Users } from "lucide-react";
+import { BookMarked, Briefcase, Building2, LayoutDashboard, LogOut, MapPin, ShieldHalf, Users } from "lucide-react";
 import UserAvatar from "@/app/(site)/components/user-avatar";
 import { signOut, useAuth } from "@/lib/services/auth";
 
@@ -13,6 +13,8 @@ const NAV = [
   { href: "/console/positions", label: "岗位管理", icon: Briefcase },
   { href: "/console/users", label: "用户管理", icon: Users },
   { href: "/console/roles", label: "角色管理", icon: ShieldHalf },
+  { href: "/console/dict", label: "字典管理", icon: BookMarked },
+  { href: "/console/regions", label: "城市管理", icon: MapPin },
 ];
 
 const ROW =

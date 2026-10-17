@@ -27,6 +27,22 @@ export type AccountUser = {
 /** 前端持有的登录态：一把 token + 它对应的那个人 */
 export type Auth = { token: string; user: AccountUser };
 
+/** 后台账号的角色码，与后端 BuiltInRole.ADMIN_CODE 同源 */
+export const ADMIN_ROLE_CODE = "admin";
+
+/**
+ * 是不是后台账号。
+ *
+ * <p>放在账号域而不是后台域：前台的守卫也要用它拒绝非管理员进 /console，
+ * 让守卫去依赖 types/console（里面全是后台页面的形状）是本末倒置。
+ *
+ * <p>这只是"界面该不该给"，不是权限本身——每个后台接口都由后端
+ * `@SaCheckRole(admin)` 再判一次，改前端绕不过去。
+ */
+export function isAdminAccount(user: { roles: string[] | undefined }): boolean {
+  return user.roles?.includes(ADMIN_ROLE_CODE) ?? false;
+}
+
 /**
  * 扫码登录的一次性凭据（出二维码接口的返回）。
  *

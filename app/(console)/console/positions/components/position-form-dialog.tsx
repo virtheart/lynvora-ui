@@ -18,6 +18,7 @@ const DATE_RULE = {
 
 type FormValues = {
   companyId: string;
+  cityCode?: string;
   title: string;
   batchYear?: number | null;
   batchSeason?: string;
@@ -40,6 +41,7 @@ export default function PositionFormDialog({
   open,
   editing,
   companies,
+  cities,
   busy,
   onClose,
   onSubmit,
@@ -47,6 +49,8 @@ export default function PositionFormDialog({
   open: boolean;
   editing: PositionRow | null;
   companies: CompanyOption[];
+  /** 城市下拉项，由页面按行政区划组好传进来 */
+  cities: { value: string; label: string }[];
   busy: boolean;
   onClose: () => void;
   onSubmit: (values: Partial<PositionRow>) => void;
@@ -58,6 +62,7 @@ export default function PositionFormDialog({
     if (editing) {
       form.setFieldsValue({
         companyId: editing.companyId,
+        cityCode: editing.cityCode ?? undefined,
         title: editing.title,
         batchYear: editing.batchYear,
         batchSeason: editing.batchSeason ?? undefined,
@@ -76,6 +81,7 @@ export default function PositionFormDialog({
     onSubmit({
       id: editing?.id,
       companyId: values.companyId,
+      cityCode: values.cityCode || null,
       title: values.title.trim(),
       batchYear: values.batchYear ?? null,
       batchSeason: values.batchSeason || null,
@@ -132,6 +138,16 @@ export default function PositionFormDialog({
           rules={[{ required: true, message: "不能为空" }]}
         >
           <Input placeholder="如：供应链管培生" maxLength={128} />
+        </Form.Item>
+
+        <Form.Item name="cityCode" label="工作城市" extra="留空 = 公告未注明">
+          <Select
+            allowClear
+            showSearch
+            optionFilterProp="label"
+            placeholder={cities.length ? "选择城市" : "还没有行政区划数据"}
+            options={cities}
+          />
         </Form.Item>
 
         <Form.Item name="batchYear" label="批次年份" extra="「2027 届」填 2027；社会招聘留空">

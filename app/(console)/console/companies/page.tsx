@@ -5,8 +5,10 @@ import { Button, Input, Modal } from "antd";
 import CompaniesTable from "./components/companies-table";
 import CompanyFormDialog from "./components/company-form-dialog";
 import Panel from "@/components/panel";
-import type { CompanyRow } from "@/lib/types/console";
+import { DICT_INDUSTRY, type CompanyRow } from "@/lib/types/console";
+import type { DictNode } from "@/lib/types/dict";
 import { fetchCompanies, removeCompany, setCompanyStatus, upsertCompany } from "@/lib/services/console";
+import { fetchDict } from "@/lib/services/dict";
 
 const PAGE_SIZE = 20;
 
@@ -17,6 +19,7 @@ export default function ConsoleCompaniesPage() {
   const [keyword, setKeyword] = useState("");
   const [submitted, setSubmitted] = useState("");
   const [rows, setRows] = useState<CompanyRow[]>([]);
+  const [industries, setIndustries] = useState<DictNode[]>([]);
   const [total, setTotal] = useState(0);
   const [pageNum, setPageNum] = useState(1);
   const [loading, setLoading] = useState(true);
@@ -27,9 +30,13 @@ export default function ConsoleCompaniesPage() {
 
   const load = useCallback(async () => {
     try {
-      const page = await fetchCompanies(submitted, pageNum, PAGE_SIZE);
+      const [page, industryList] = await Promise.all([
+        fetchCompanies(submitted, pageNum, PAGE_SIZE),
+        fetchDict(DICT_INDUSTRY),
+      ]);
       setRows(page.records);
       setTotal(page.total);
+      setIndustries(industryList);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "读不到主体列表。");
     } finally {
@@ -159,6 +166,7 @@ export default function ConsoleCompaniesPage() {
       <CompanyFormDialog
         open={formOpen}
         editing={editing}
+        industries={industries}
         busy={busy}
         onClose={closeForm}
         onSubmit={save}

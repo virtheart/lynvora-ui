@@ -39,6 +39,7 @@ export default function PositionsTable({
           <th scope="col" className="w-14 pb-2 font-normal">ID</th>
           <th scope="col" className="w-56 pb-2 font-normal">职位</th>
           <th scope="col" className="w-40 pb-2 font-normal">公司</th>
+          <th scope="col" className="w-32 pb-2 font-normal">城市</th>
           <th scope="col" className="w-36 pb-2 font-normal">批次</th>
           <th scope="col" className="w-20 pb-2 font-normal">学历</th>
           <th scope="col" className="w-28 pb-2 font-normal">截止</th>
@@ -53,6 +54,7 @@ export default function PositionsTable({
             <td className={`${cell} tabular-nums ${quiet}`}>{row.id}</td>
             <td className={`${cell} text-white`}>{row.title}</td>
             <td className={`${cell} text-zinc-300`}>{row.company ?? "主体缺失"}</td>
+            <td className={`${cell} ${row.city ? "text-zinc-300" : quiet}`}>{row.city ?? "未注明"}</td>
             <td className={`${cell} ${quiet}`}>{batchLabel(row)}</td>
             <td className={`${cell} ${row.educationFloor ? "text-zinc-300" : quiet}`}>
               {row.educationFloor ?? "未注明"}
@@ -96,7 +98,7 @@ export default function PositionsTable({
         ))}
         {rows.length === 0 && (
           <tr>
-            <td colSpan={9} className="py-4 text-zinc-500">
+            <td colSpan={10} className="py-4 text-zinc-500">
               {busy ? "读取中…" : "还没有岗位，先录主体再录岗位"}
             </td>
           </tr>
