@@ -5,7 +5,7 @@ import { Button, Input, Modal } from "antd";
 import PositionFormDialog from "./components/position-form-dialog";
 import PositionsTable from "./components/positions-table";
 import Panel from "@/components/panel";
-import type { CompanyRow, PositionRow } from "@/lib/types/console";
+import type { CompanyOption, PositionRow } from "@/lib/types/console";
 import { fetchCompanyOptions, fetchPositions, removePosition, setPositionStatus, upsertPosition } from "@/lib/services/console";
 
 const PAGE_SIZE = 20;
@@ -19,7 +19,7 @@ export default function ConsolePositionsPage() {
   const [keyword, setKeyword] = useState("");
   const [submitted, setSubmitted] = useState("");
   const [rows, setRows] = useState<PositionRow[]>([]);
-  const [companies, setCompanies] = useState<CompanyRow[]>([]);
+  const [companies, setCompanies] = useState<CompanyOption[]>([]);
   const [total, setTotal] = useState(0);
   const [pageNum, setPageNum] = useState(1);
   const [loading, setLoading] = useState(true);

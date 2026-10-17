@@ -38,6 +38,7 @@ export default function UsersTable({
           <th scope="col" className="pb-2 font-normal">昵称</th>
           <th scope="col" className="pb-2 font-normal">手机号</th>
           <th scope="col" className="pb-2 font-normal">邮箱</th>
+          <th scope="col" className="w-24 pb-2 font-normal">微信</th>
           <th scope="col" className="pb-2 font-normal">角色</th>
           <th scope="col" className="whitespace-nowrap pb-2 font-normal">最近登录</th>
           <th scope="col" className="w-16 pb-2 font-normal">状态</th>
@@ -54,6 +55,15 @@ export default function UsersTable({
               {user.phone ?? "未绑定"}
             </td>
             <td className={`${cell} ${user.email ? "text-zinc-400" : quiet}`}>{user.email ?? "未绑定"}</td>
+            <td className={cell}>
+              {user.wechatBound ? (
+                <Tag bordered={false} className="!me-0" color="green">
+                  已绑定
+                </Tag>
+              ) : (
+                <span className={quiet}>未绑定</span>
+              )}
+            </td>
             <td className={`${cell} space-x-1.5`}>
               {user.roles.length > 0 ? (
                 user.roles.map((code) => (
@@ -99,7 +109,7 @@ export default function UsersTable({
         ))}
         {rows.length === 0 && (
           <tr>
-            <td colSpan={9} className="py-4 text-zinc-500">
+            <td colSpan={10} className="py-4 text-zinc-500">
               {busy ? "读取中…" : "没有符合条件的账号"}
             </td>
           </tr>

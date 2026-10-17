@@ -1,21 +1,31 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ChevronRight, LogIn, LogOut } from "lucide-react";
-import CreditMeter from "./credit-meter";
 import MembershipBadge from "./membership-badge";
 import UserAvatar from "./user-avatar";
 import { signOut, useAuth } from "@/lib/services/auth";
+import { loadBilling, useBilling } from "@/lib/services/billing-store";
 
 const MENU_ROW =
   "flex w-full items-center justify-between px-4 py-2.5 text-left text-sm text-zinc-200 transition-colors hover:bg-white/10";
 
-// 会员和 Agent 套餐分两段写：前者管功能可用性，后者管 AI 额度，混在一行会让人以为余额是会员给的。
-// 两段的数据都等后端在会话里下发，就位前按「未开通 / 无用量」展示，结构不动。
+// 会员与 Agent 额度分两段写：前者管功能可用性，后者管 AI 用量，混在一行会让人以为余额是会员给的。
+// 数据来自 billing store，与权益页共用一份：那边买完，这里立刻是新值。
 export default function AccountPopover() {
   const router = useRouter();
   const auth = useAuth();
+  const { membership, credits } = useBilling();
+
+  // 挂在侧栏上，全站每个页面都会实例化一次；store 自己有 loaded 判断，重复挂载也只打一次接口
+  useEffect(() => {
+    if (!auth) return;
+    void loadBilling(auth.user.id).catch(() => {
+      // 401 由 http 层清登录态；网络抖动不该在弹窗里弹错误，下一次打开会自己重试
+    });
+  }, [auth?.user.id]);
 
   const leave = () => {
     signOut();
@@ -53,7 +63,10 @@ export default function AccountPopover() {
               {auth.user.phone ?? "未绑定手机号"}
             </p>
           </div>
-          <MembershipBadge tier="basic" label="未开通" />
+          <MembershipBadge
+            tier={membership?.active ? "premium" : "basic"}
+            label={membership?.active ? (membership.planName ?? "会员") : "未开通"}
+          />
         </div>
 
         <div className="mt-3">
@@ -61,26 +74,28 @@ export default function AccountPopover() {
             href="/benefits"
             className="rounded-full bg-white px-3 py-1 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-200"
           >
-            升级会员
+            {membership?.active ? "续费会员" : "升级会员"}
           </Link>
         </div>
       </div>
 
       <div className="px-4 py-3.5">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-xs font-medium text-white">Agent 套餐</p>
+          <p className="text-xs font-medium text-white">Agent 额度</p>
           <Link
             href="/benefits"
             className="text-[11px] whitespace-nowrap text-accent hover:underline"
           >
-            查看额度详情
+            购买额度
           </Link>
         </div>
-        <div className="mt-3 flex flex-col gap-3.5">
-          <CreditMeter label="套餐内 Credits" quota={{ used: 0, total: 0 }} />
-          <CreditMeter label="资源包" quota={{ used: 0, total: 0 }} />
+        <div className="mt-2.5 flex items-baseline justify-between gap-3">
+          <p className="text-[11px] text-zinc-500">可用 Credits</p>
+          <p className="text-sm tabular-nums text-white">
+            {(credits?.balance ?? 0).toLocaleString("en-US")}
+          </p>
         </div>
-        <p className="mt-2.5 text-[11px] text-zinc-500">用量数据随账号同步后展示</p>
+        <p className="mt-2 text-[11px] text-zinc-500">10 元 = 1000 Credits，最低 1 元</p>
       </div>
 
       <div className="py-1">

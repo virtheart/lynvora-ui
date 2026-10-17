@@ -1,6 +1,6 @@
 import { Tag } from "antd";
 import StatusTag from "../../../components/status-tag";
-import { formatCapital, formatCount } from "@/lib/types/jobs-fields";
+import { formatCount } from "@/lib/types/jobs-fields";
 import type { CompanyRow } from "@/lib/types/console";
 
 function displayTime(value: string | null) {
@@ -8,7 +8,7 @@ function displayTime(value: string | null) {
 }
 
 /**
- * 主体表格。注册资本与在招岗位数都按运营看得懂的样子出，不给裸数字。
+ * 主体表格。列与 vh_company 对齐：规模与注册资本没有落库，就不在列表里露一个永远空着的列。
  *
  * @param busy 读取中或提交中，此时操作按钮禁用，避免连点发两遍
  */
@@ -38,8 +38,6 @@ export default function CompaniesTable({
           <th scope="col" className="pb-2 font-normal">工商全称</th>
           <th scope="col" className="w-28 pb-2 font-normal">行业</th>
           <th scope="col" className="w-20 pb-2 font-normal">性质</th>
-          <th scope="col" className="w-28 pb-2 font-normal">规模</th>
-          <th scope="col" className="w-24 pb-2 text-right font-normal">注册资本</th>
           <th scope="col" className="w-20 pb-2 text-right font-normal">在招岗位</th>
           <th scope="col" className="w-16 pb-2 font-normal">状态</th>
           <th scope="col" className="w-36 pb-2 font-normal">更新</th>
@@ -57,12 +55,6 @@ export default function CompaniesTable({
               <Tag bordered={false} className="!me-0">
                 {row.ownership}
               </Tag>
-            </td>
-            <td className={`${cell} ${row.scale ? "text-zinc-400" : quiet}`}>
-              {row.scale ?? "未采集"}
-            </td>
-            <td className={`${cell} text-right tabular-nums ${row.registeredCapital == null ? quiet : "text-zinc-300"}`}>
-              {formatCapital(row.registeredCapital)}
             </td>
             <td className={`${cell} text-right tabular-nums ${quiet}`}>
               {formatCount(row.positionCount)}
@@ -103,7 +95,7 @@ export default function CompaniesTable({
         ))}
         {rows.length === 0 && (
           <tr>
-            <td colSpan={11} className="py-4 text-zinc-500">
+            <td colSpan={9} className="py-4 text-zinc-500">
               {busy ? "读取中…" : "还没有录入招录主体，先建一家再录岗位"}
             </td>
           </tr>

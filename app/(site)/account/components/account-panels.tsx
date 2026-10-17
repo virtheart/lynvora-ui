@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Bell, ChevronRight, LogIn, LogOut, Wallet } from "lucide-react";
 import Panel from "@/components/panel";
 import UserAvatar from "../../components/user-avatar";
 import MembershipBadge from "../../components/membership-badge";
 import { signOut, useAuth } from "@/lib/services/auth";
+import { loadBilling, useBilling } from "@/lib/services/billing-store";
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
@@ -48,10 +50,20 @@ function Shortcut({
 const AUTH_ROW =
   "flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs text-zinc-300 transition-colors hover:border-rose-300/40 hover:text-rose-200";
 
-// 会员档位与 Agent 套餐等后端在会话里下发，就位前按未开通展示
+// 会员状态与 Agent 额度来自 billing store（与账号弹窗、权益页同一份），买完会员这里立刻变
 export default function AccountPanels() {
   const router = useRouter();
   const auth = useAuth();
+  const { membership } = useBilling();
+
+  useEffect(() => {
+    if (!auth) return;
+    void loadBilling(auth.user.id).catch(() => {});
+  }, [auth?.user.id]);
+
+  const membershipLabel = membership?.active
+    ? `${membership.planName ?? "会员"}（有效期至 ${new Date(membership.endTime).toLocaleDateString("zh-CN")}）`
+    : "未开通";
 
   const leave = async () => {
     await signOut();
@@ -71,7 +83,12 @@ export default function AccountPanels() {
               <h2 className="truncate text-lg font-semibold text-white">
                 {auth?.user.nickname ?? "未登录"}
               </h2>
-              {auth && <MembershipBadge tier="basic" label="未开通" />}
+              {auth && (
+                <MembershipBadge
+                  tier={membership?.active ? "premium" : "basic"}
+                  label={membership?.active ? (membership.planName ?? "会员") : "未开通"}
+                />
+              )}
             </div>
             <p className="mt-1 truncate text-xs text-zinc-500">
               {auth
@@ -95,7 +112,11 @@ export default function AccountPanels() {
         <dl className="mt-4 divide-y divide-white/[0.06]">
           <Field label="邮箱" value={auth?.user.email ?? "未绑定"} />
           <Field label="手机号" value={auth?.user.phone ?? "未绑定"} />
-          <Field label="会员" value="未开通" />
+          <Field
+            label="微信"
+            value={auth ? (auth.user.wechatBound ? "已绑定" : "未绑定") : "—"}
+          />
+          <Field label="会员" value={membershipLabel} />
         </dl>
       </Panel>
 

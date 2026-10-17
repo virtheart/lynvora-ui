@@ -1,7 +1,5 @@
 import PageHeader from "../components/page-header";
-import AgentUsagePanel from "./components/agent-usage-panel";
-import FeatureAccessPanel from "./components/feature-access-panel";
-import PlanComparePanel from "./components/plan-compare-panel";
+import BenefitsView from "./components/benefits-view";
 
 export default function Page() {
   return (
@@ -9,13 +7,11 @@ export default function Page() {
       <PageHeader
         eyebrow="Account / Benefits"
         title="权益中心"
-        description="会员能用什么、Agent 套餐还剩多少额度"
+        description="开通会员、查看 Agent 额度与购买记录"
       />
 
       <div className="flex flex-col gap-4">
-        <PlanComparePanel />
-        <FeatureAccessPanel />
-        <AgentUsagePanel />
+        <BenefitsView />
       </div>
     </div>
   );

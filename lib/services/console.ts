@@ -3,6 +3,7 @@
 import { api } from "@/lib/http";
 import type { AccountUser } from "@/lib/types/account";
 import type {
+  CompanyOption,
   CompanyRow,
   PageResult,
   PositionRow,
@@ -55,7 +56,7 @@ export function fetchCompanies(keyword: string, pageNum: number, pageSize = 20) 
 
 /** 岗位表单的下拉用：只给启用中的主体，字段精简 */
 export function fetchCompanyOptions() {
-  return api<CompanyRow[]>("/company/options");
+  return api<CompanyOption[]>("/company/options");
 }
 
 export function upsertCompany(body: Partial<CompanyRow>) {

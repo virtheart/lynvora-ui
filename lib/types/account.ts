@@ -15,6 +15,8 @@ export type AccountUser = {
   avatarUrl: string | null;
   email: string | null;
   phone: string | null;
+  /** 是否已绑定微信。后端只下发布尔值，不下发 unionid 本身 */
+  wechatBound: boolean;
   status: number;
   roles: string[];
   lastLoginTime: string | null;

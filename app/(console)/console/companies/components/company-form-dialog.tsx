@@ -1,29 +1,21 @@
 "use client";
 
-import { Form, Input, InputNumber, Modal, Select } from "antd";
+import { Form, Input, Modal, Select } from "antd";
 import { useEffect } from "react";
-import type { CompanyRow } from "@/lib/types/console";
-
-/** 企业性质候选。库里这列没锁 CHECK（新增一档不该改表），所以取值清单归界面维护 */
-const OWNERSHIPS = ["国企", "央企", "外资", "合资", "民营", "事业单位", "其他"];
-
-/** 规模区间候选，与工商/公开口径对齐的粗档 */
-const SCALES = ["1 千人以下", "1 千 - 5 千人", "5 千 - 1 万人", "1 万 - 5 万人", "10 万人以上"];
+import { OWNERSHIPS, type CompanyRow } from "@/lib/types/console";
 
 type FormValues = {
   name: string;
   fullName: string;
   industry: string;
   ownership: string;
-  scale?: string;
-  registeredCapital?: number | null;
   about?: string;
 };
 
 /**
  * 新建或修改招录主体。编辑态把当前行灌进表单，id 随表单一起回传——后端按 id 空不空判新建。
  *
- * 注册资本直接按万元填并写明单位：这一列入库就是万元，让运营换算成元再填只会多出算错的机会。
+ * <p>字段与 vh_company 一致：规模、注册资本不在表里，表单也不收，免得填了存不下。
  */
 export default function CompanyFormDialog({
   open,
@@ -49,8 +41,6 @@ export default function CompanyFormDialog({
         fullName: editing.fullName,
         industry: editing.industry,
         ownership: editing.ownership,
-        scale: editing.scale ?? undefined,
-        registeredCapital: editing.registeredCapital,
         about: editing.about ?? undefined,
       });
     }
@@ -71,7 +61,16 @@ export default function CompanyFormDialog({
         form={form}
         layout="vertical"
         requiredMark={false}
-        onFinish={(values) => onSubmit({ ...values, id: editing?.id })}
+        onFinish={(values) =>
+          onSubmit({
+            id: editing?.id,
+            name: values.name,
+            fullName: values.fullName,
+            industry: values.industry,
+            ownership: values.ownership,
+            about: values.about?.trim() || null,
+          })
+        }
       >
         <Form.Item name="name" label="简称" rules={[{ required: true, message: "不能为空" }]}>
           <Input placeholder="如：腾讯 Tencent" maxLength={128} />
@@ -89,12 +88,6 @@ export default function CompanyFormDialog({
         </Form.Item>
         <Form.Item name="ownership" label="企业性质" rules={[{ required: true, message: "不能为空" }]}>
           <Select options={OWNERSHIPS.map((value) => ({ value, label: value }))} />
-        </Form.Item>
-        <Form.Item name="scale" label="公司规模" extra="留空表示未采集">
-          <Select allowClear options={SCALES.map((value) => ({ value, label: value }))} />
-        </Form.Item>
-        <Form.Item name="registeredCapital" label="注册资本（万元）" extra="留空表示未公示">
-          <InputNumber min={0} step={1000} className="w-full" placeholder="如 65000 表示 6.5 亿" />
         </Form.Item>
         <Form.Item name="about" label="机构简介">
           <Input.TextArea rows={3} placeholder="详情页「关于公司」段落" />
