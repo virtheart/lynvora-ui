@@ -1,0 +1,203 @@
+"use client";
+
+import { api, ApiError, authHeaders } from "@/lib/http";
+import type { A2UICommandPayload } from "@/lib/a2ui/protocol";
+
+/**
+ * Agent 会话域：会话 CRUD + 流式对话（SSE over fetch）。
+ *
+ * <p>后端 POST /agent/chat 返回 text/event-stream 裸流，事件 delta / done / error；
+ * 校验类错误（额度不足、内容为空）在建立流之前发生，返回的是普通 JSON 信封——
+ * 所以这里先看 Content-Type 再决定走哪条解析路。
+ */
+
+export type AgentModel = {
+  id: string;
+  modelCode: string;
+  displayName: string;
+  provider: string;
+  thinking: boolean;
+};
+
+export type AgentConversation = {
+  id: string;
+  title: string;
+  modelId: string | null;
+  lastMessageAt: string | null;
+  createTime: string;
+};
+
+export type AgentMessage = {
+  id: string;
+  seq: number;
+  role: "user" | "assistant";
+  content: string;
+  /** 思考链原文：历史会话回看时「思考过程」面板要用 */
+  reasoning: string | null;
+  /** A2UI 卡片 surface（JSON 字符串），历史回看时重新渲染 */
+  ui: string | null;
+  modelCode: string | null;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  credits: number | null;
+  createTime: string;
+};
+
+/** 检索阶段的一条思考步骤，key 相同的后到事件覆盖前一条 */
+export type AgentStep = {
+  key: string;
+  title: string;
+  description: string;
+  status: "loading" | "success" | "error";
+};
+
+/** 引用来源：站内岗位（kind=job）或联网网页（kind=web） */
+export type AgentSource = {
+  key: string;
+  title: string;
+  url: string;
+  description: string;
+  kind: "job" | "web";
+};
+
+export type TurnResult = {
+  messageId: string;
+  conversationId: string;
+  modelCode: string;
+  inputTokens: number;
+  outputTokens: number;
+  credits: number;
+  balance: number;
+};
+
+export function fetchAgentModels(): Promise<AgentModel[]> {
+  return api<AgentModel[]>("/agent/models");
+}
+
+export function fetchConversations(): Promise<AgentConversation[]> {
+  return api<AgentConversation[]>("/agent/conversations");
+}
+
+export function createConversation(
+  title?: string,
+  modelId?: string,
+): Promise<AgentConversation> {
+  return api<AgentConversation>("/agent/conversations", {
+    method: "POST",
+    body: JSON.stringify({ title, modelId }),
+  });
+}
+
+export function deleteConversation(id: string): Promise<void> {
+  return api<void>(`/agent/conversations/${id}`, { method: "DELETE" });
+}
+
+export function fetchMessages(conversationId: string): Promise<AgentMessage[]> {
+  return api<AgentMessage[]>(`/agent/conversations/${conversationId}/messages`);
+}
+
+/**
+ * 发起一轮流式对话。
+ *
+ * @param onDelta     每次正文增量
+ * @param onReasoning 每次思考链增量（模型先想后答，这段先出现）
+ * @param onStep      检索步骤：loading 表示开始，success/error 表示结束
+ * @param onSources   引用来源整表下发（每次替换，不增量合并）
+ * @returns 回合结算（tokens/扣费/余额）；被打断或服务端报错时 reject
+ */
+export async function streamChat(options: {
+  content: string;
+  conversationId?: string | null;
+  modelId?: string | null;
+  webSearch?: boolean;
+  /** 思考等级：low / medium / high / ultra */
+  effort?: string | null;
+  onDelta: (text: string) => void;
+  onReasoning?: (text: string) => void;
+  onStep?: (step: AgentStep) => void;
+  onSources?: (sources: AgentSource[]) => void;
+  onUi?: (payload: A2UICommandPayload) => void;
+  signal?: AbortSignal;
+}): Promise<TurnResult> {
+  const response = await fetch(`/api/agent/chat`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({
+      conversationId: options.conversationId ?? null,
+      content: options.content,
+      modelId: options.modelId ?? null,
+      webSearch: options.webSearch ?? false,
+      effort: options.effort ?? null,
+    }),
+    signal: options.signal,
+  });
+
+  const contentType = response.headers.get("Content-Type") ?? "";
+  if (!contentType.includes("text/event-stream")) {
+    // 校验失败走 JSON 信封：HTTP 200 + body.code 或直接 4xx
+    const body = await response.text();
+    let message = "发送失败，请稍后再试";
+    try {
+      const parsed = JSON.parse(body);
+      if (parsed?.msg) message = parsed.msg;
+    } catch {
+      // 非 JSON 响应体（网关错误页等），保留默认文案
+    }
+    throw new ApiError(response.status, message);
+  }
+  if (!response.body) {
+    throw new ApiError(response.status, "浏览器不支持流式响应");
+  }
+
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let result: TurnResult | null = null;
+  let streamError: string | null = null;
+
+  const handleBlock = (block: string) => {
+    let event: string | null = null;
+    let data = "";
+    for (const line of block.split("\n")) {
+      if (line.startsWith("event:")) {
+        event = line.slice(6).trim();
+      } else if (line.startsWith("data:")) {
+        data += line.slice(5).trim();
+      }
+    }
+    if (!event || !data) return;
+    const payload = JSON.parse(data);
+    if (event === "delta" && payload.t) {
+      options.onDelta(payload.t);
+    } else if (event === "reasoning" && payload.t) {
+      options.onReasoning?.(payload.t);
+    } else if (event === "step") {
+      options.onStep?.(payload as AgentStep);
+    } else if (event === "sources") {
+      options.onSources?.((payload.items ?? []) as AgentSource[]);
+    } else if (event === "ui") {
+      options.onUi?.(payload as A2UICommandPayload);
+    } else if (event === "done") {
+      result = payload as TurnResult;
+    } else if (event === "error") {
+      streamError = payload.message ?? "模型暂时不可用";
+    }
+  };
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    let index: number;
+    while ((index = buffer.indexOf("\n\n")) !== -1) {
+      const block = buffer.slice(0, index);
+      buffer = buffer.slice(index + 2);
+      handleBlock(block);
+    }
+  }
+  if (buffer.trim()) handleBlock(buffer);
+
+  if (streamError) throw new ApiError(502, streamError);
+  if (!result) throw new ApiError(502, "模型响应中断，请稍后再试");
+  return result;
+}

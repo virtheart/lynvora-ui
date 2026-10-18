@@ -71,3 +71,9 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   }
   return body.data;
 }
+
+/** SSE/流式请求专用：api() 走的是整体 JSON 信封，流式端点要自己拼鉴权头 */
+export function authHeaders(): Record<string, string> {
+  const token = tokenProvider();
+  return token ? { Authorization: token } : {};
+}

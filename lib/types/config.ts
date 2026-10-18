@@ -36,6 +36,7 @@ export const CONFIG_GROUP_LABEL: Record<string, string> = {
   payment: "支付",
   sms: "短信",
   auth: "登录方式",
+  search: "搜索服务",
 };
 
 export const CONFIG_GROUP_HINT: Record<string, string> = {
@@ -44,4 +45,5 @@ export const CONFIG_GROUP_HINT: Record<string, string> = {
   payment: "支付渠道的密钥；支付宝沙盒与正式环境只是网关地址和密钥不同。",
   sms: "阿里云短信通道与发送风控，全部参数后台可改",
   auth: "登录方式开关，控制登录页展示哪些入口",
+  search: "AI 会话联网检索用的 DeepSeek 搜索 Key，与模型 Key 分开管理；留空表示不修改。",
 };

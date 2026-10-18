@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { Briefcase, ClipboardList, FileText, LayoutDashboard, MessageSquare } from "lucide-react";
+import { Briefcase, ClipboardList, FileText, LayoutDashboard, MessageSquare, UserRound } from "lucide-react";
 import { useCurrentUser } from "@/lib/services/auth";
 import {
   loadNotifications,
@@ -22,6 +22,7 @@ const NAV_GROUPS = [
     { href: "/chat", label: "会话", icon: MessageSquare },
     { href: "/jobs", label: "岗位市场", icon: Briefcase },
     { href: "/resume", label: "简历制作", icon: FileText },
+    { href: "/account/profile", label: "个人信息", icon: UserRound },
   ],
   [{ href: "/progress", label: "求职进展", icon: ClipboardList }],
 ];
@@ -210,6 +211,15 @@ export default function Sidebar() {
     }
     resetNotifications();
   }, [user?.id]);
+
+  // 窄窗口先收起：240px 的侧栏在 800px 窗口里要吃掉三成宽度，
+  // 正文只剩一条缝（个人信息这类表单页会显得贴边）。只在挂载时判断一次，
+  // 之后用户手动展开不会被强行重置。
+  useEffect(() => {
+    if (window.innerWidth < 900) {
+      setExpanded(false);
+    }
+  }, []);
 
   return (
     <aside

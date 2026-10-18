@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BellRing,
+  Bot,
   BookMarked,
   Briefcase,
   Building2,
@@ -46,6 +47,7 @@ const NAV_GROUPS: { title: string; items: { href: string; label: string; icon: t
     title: "系统",
     items: [
       { href: "/console/pay-channels", label: "支付配置", icon: CreditCard },
+      { href: "/console/llm-models", label: "模型管理", icon: Bot },
       { href: "/console/sms-logs", label: "短信记录", icon: BellRing },
       { href: "/console/sms-blacklist", label: "短信黑名单", icon: BellRing },
       { href: "/console/mail-templates", label: "邮件模板", icon: Mail },

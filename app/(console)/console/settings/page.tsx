@@ -18,7 +18,7 @@ const SELECT_OPTIONS: Record<string, { value: string; label: string }[]> = {
   ],
 };
 
-const GROUP_ORDER = ["mail", "sms", "auth", "site", "payment"];
+const GROUP_ORDER = ["mail", "sms", "auth", "site", "payment", "search"];
 
 /**
  * 系统配置。

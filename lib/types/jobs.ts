@@ -39,7 +39,7 @@ export type Job = {
   ageRequirement?: string | null;
   experienceRequirement?: string | null;
   requirements?: string | null;
-  /** 公告原文 / 网申入口：会员才有值，非会员拿到 null（不是「没写」） */
+  /** 公告原文地址与网申入口：会员权益字段，服务端按会员身份下发（列表与详情一致）；null = 非会员门控或公告未注明 */
   sourceUrl?: string | null;
   applyUrl?: string | null;
   companyAbout?: string | null;

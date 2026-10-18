@@ -354,3 +354,187 @@ body {
   width: 100%;
   height: 100%;
 }
+
+/* ===== AI 会话：气泡 / Markdown / 思考链 / 来源 ===== */
+.chat-scroll {
+  /* 列向 flex 里必须显式 min-height:0，否则内容把它撑高、压到输入框下面 */
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+}
+
+.chat-bubble-list {
+  width: 100%;
+}
+
+.chat-bubble-list .ant-bubble-content {
+  max-width: 100%;
+}
+
+.chat-bubble-user .ant-bubble-content {
+  background: #27272a;
+  color: #f4f4f5;
+  border-radius: 16px;
+  padding: 10px 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chat-bubble-ai .ant-bubble-content {
+  padding: 0;
+}
+
+.chat-answer {
+  width: 100%;
+  min-width: 0;
+}
+
+/* 正文排版：深色底，行高略宽，段落之间留一口气 */
+.chat-markdown {
+  color: #d4d4d8;
+  font-size: 14px;
+  line-height: 1.78;
+  word-break: break-word;
+}
+
+.chat-markdown > :first-child {
+  margin-top: 0;
+}
+
+.chat-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.chat-markdown p {
+  margin: 0 0 0.72em;
+}
+
+.chat-markdown h1,
+.chat-markdown h2,
+.chat-markdown h3,
+.chat-markdown h4 {
+  margin: 0.9em 0 0.45em;
+  color: #f4f4f5;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.chat-markdown h1 {
+  font-size: 19px;
+}
+
+.chat-markdown h2 {
+  font-size: 17px;
+}
+
+.chat-markdown h3 {
+  font-size: 15px;
+}
+
+.chat-markdown ul,
+.chat-markdown ol {
+  margin: 0 0 0.72em;
+  padding-left: 1.35em;
+}
+
+.chat-markdown li {
+  margin: 0.22em 0;
+}
+
+.chat-markdown li::marker {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.chat-markdown a {
+  color: #a78bfa;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.chat-markdown strong {
+  color: #f4f4f5;
+  font-weight: 600;
+}
+
+.chat-markdown blockquote {
+  margin: 0.6em 0;
+  padding: 2px 0 2px 12px;
+  border-left: 2px solid rgba(255, 255, 255, 0.16);
+  color: #a1a1aa;
+}
+
+.chat-markdown hr {
+  margin: 1em 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.chat-markdown table {
+  /* 表格照抄模型输出时常超宽：自己横向滚，别把气泡撑破 */
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  margin: 0.6em 0;
+  border-collapse: collapse;
+  font-size: 13px;
+  overflow-x: auto;
+}
+
+.chat-markdown th,
+.chat-markdown td {
+  padding: 6px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: left;
+}
+
+.chat-markdown th {
+  background: rgba(255, 255, 255, 0.04);
+  color: #e4e4e7;
+  font-weight: 600;
+}
+
+.chat-markdown img {
+  max-width: 100%;
+  border-radius: 8px;
+}
+
+/* 思考过程：灰一点，别和正文抢注意力 */
+.chat-think {
+  margin-bottom: 10px;
+}
+
+.chat-think__body {
+  max-height: 260px;
+  overflow-y: auto;
+  color: #a1a1aa;
+  font-size: 12.5px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.chat-chain {
+  margin-bottom: 12px;
+}
+
+.chat-sources {
+  margin-top: 12px;
+}
+
+/* ===== A2UI 卡片（岗位推荐等富展示） ===== */
+.a2ui-surface {
+  margin-top: 12px;
+}
+
+.a2ui-card {
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.a2ui-card .ant-btn-primary {
+  box-shadow: none;
+}

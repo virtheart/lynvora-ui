@@ -3,16 +3,33 @@
 import {
   ApiOutlined,
   BulbOutlined,
-  CodeOutlined,
+  CheckCircleOutlined,
+  CloseCircleOutlined,
   EditOutlined,
+  HistoryOutlined,
+  LinkOutlined,
+  LoadingOutlined,
   OpenAIOutlined,
   PaperClipOutlined,
+  ProfileOutlined,
   QuestionCircleOutlined,
   RobotOutlined,
   SearchOutlined,
-  ThunderboltOutlined,
 } from "@ant-design/icons";
-import { Sender, type SenderProps } from "@ant-design/x";
+import {
+  Bubble,
+  CodeHighlighter,
+  Conversations,
+  Sender,
+  Sources,
+  Think,
+  ThoughtChain,
+  type BubbleItemType,
+  type ConversationItemType,
+  type ConversationsProps,
+  type ThoughtChainItemType,
+} from "@ant-design/x";
+import XMarkdown, { type ComponentProps } from "@ant-design/x-markdown";
 import {
   Button,
   Divider,
@@ -20,12 +37,33 @@ import {
   Flex,
   type GetRef,
   MenuProps,
+  Modal,
   Popover,
 } from "antd";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AntdDark from "@/components/antd-dark";
+import A2uiBox from "@/lib/a2ui/box";
+import {
+  createConversation,
+  deleteConversation,
+  fetchAgentModels,
+  fetchConversations,
+  fetchMessages,
+  streamChat,
+  type AgentConversation,
+  type AgentModel,
+  type AgentSource,
+  type AgentStep,
+  type TurnResult,
+} from "@/lib/services/agent";
+import { useAuthReady } from "@/lib/services/auth";
+import { applyAgentAction, rejectAgentAction } from "@/lib/services/profile";
+import type { A2UICommand, ActionPayload } from "@/lib/a2ui/protocol";
 
 const Switch = Sender.Switch;
+
+/** antd 菜单点击参数：会话条目的删除动作从这里拿 */
+type MenuClickInfo = Parameters<NonNullable<MenuProps["onClick"]>>[0];
 
 const ICON_STYLE = { fontSize: 16 };
 const SWITCH_TEXT_STYLE = {
@@ -35,113 +73,186 @@ const SWITCH_TEXT_STYLE = {
   alignItems: "center",
 };
 
-const AGENTS: Record<
-  string,
-  {
-    icon: React.ReactNode;
-    label: string;
-    skill: SenderProps["skill"];
-    slotConfig: SenderProps["slotConfig"];
-  }
-> = {
-  deep_search: {
-    icon: <SearchOutlined />,
-    label: "深度搜索",
-    skill: { value: "deepSearch", title: "深度搜索", closable: true },
-    slotConfig: [
-      { type: "text", value: "请帮我搜索关于" },
-      {
-        type: "select",
-        key: "search_type",
-        props: {
-          options: ["AI", "技术", "娱乐"],
-          placeholder: "请选择一个类别",
-        },
-      },
-      { type: "text", value: "的新闻。" },
-    ],
-  },
-  ai_code: {
-    icon: <CodeOutlined />,
-    label: "写代码",
-    skill: { value: "aiCode", title: "代码助手", closable: true },
-    slotConfig: [
-      { type: "text", value: "请使用" },
-      {
-        type: "select",
-        key: "code_lang",
-        props: {
-          options: ["JS", "C++", "Java"],
-          placeholder: "请选择一个编程语言",
-        },
-      },
-      { type: "text", value: "写一个小游戏。" },
-    ],
-  },
-  ai_writing: {
-    icon: <EditOutlined />,
-    label: "帮我写作",
-    skill: { value: "writing", title: "写作助手", closable: true },
-    slotConfig: [
-      { type: "text", value: "请帮我写一篇关于" },
-      {
-        type: "select",
-        key: "writing_type",
-        props: { options: ["校园", "旅行", "阅读"], placeholder: "请输入主题" },
-      },
-      { type: "text", value: "的文章。要求是" },
-      {
-        type: "content",
-        key: "writing_num",
-        props: { defaultValue: "800", placeholder: "[请输入字数]" },
-      },
-      { type: "text", value: "字。" },
-    ],
-  },
-};
-
-// 模型清单为 UI 占位，后端就绪后替换为真实可路由的模型 ID
-// 名称截至 2026-10 的现役版本：DeepSeek V4 系列、MiMo-V2.6 系列（V2.5 已宣布 10-21 下线）
-const MODELS: Record<string, { label: string; hint: string }> = {
-  auto: { label: "自动", hint: "按任务自动选择" },
-  "deepseek-v4-pro": { label: "DeepSeek V4 Pro", hint: "旗舰 · Agent" },
-  "deepseek-v4-flash": { label: "DeepSeek V4 Flash", hint: "高性价比" },
-  "mimo-v2.6-pro": { label: "MiMo V2.6 Pro", hint: "全模态 · 开源第一" },
-  "mimo-v2.6-flash": { label: "MiMo V2.6 Flash", hint: "低延迟" },
-  "kimi-k3": { label: "Kimi K3", hint: "长上下文" },
-};
-
 const EFFORTS = ["低", "中", "高", "超高"];
+/** 界面用中文档位，请求带上游认识的枚举；映射只在后端换参数，前端不关心 low/high 的差别 */
+const EFFORT_VALUES: Record<string, string> = {
+  低: "low",
+  中: "medium",
+  高: "high",
+  超高: "ultra",
+};
 const EFFORT_EDGE = 11;
 const SPARK_COLOR = "#b39dff";
 
-type ChatStatus =
-  | "idle"
-  | "sending"
-  | "thinking"
-  | "streaming"
-  | "completed"
-  | "error";
+type ChatStatus = "idle" | "sending" | "streaming" | "completed" | "error";
 
-const ACTIVE_STATUSES: ChatStatus[] = ["sending", "thinking", "streaming"];
+const ACTIVE_STATUSES: ChatStatus[] = ["sending", "streaming"];
 
-interface ChatMessage {
-  id: number;
-  role: "user";
+interface Bubble {
+  key: string;
+  role: "user" | "assistant";
   text: string;
+  /** 思考链：模型吐正文之前先吐这段，折叠展示 */
+  reasoning?: string;
+  /** 检索步骤：理解问题 → 查岗位库 → 联网 → 组织回答 */
+  steps?: AgentStep[];
+  /** 引用来源 */
+  sources?: AgentSource[];
+  /** A2UI v0.9 命令序列（岗位推荐等富展示） */
+  ui?: A2UICommand[];
+  credits?: number | null;
+  modelCode?: string | null;
+  /** 本回合是否还在流式输出（决定光标与折叠状态） */
+  streaming?: boolean;
 }
 
+/**
+ * 代码高亮配色。CodeHighlighter 内置的是 oneLight（浅底深字），
+ * 直接放进深色会话里对比度很低，这里用 highlightProps 覆盖成深色 token 配色。
+ */
+const DARK_CODE_THEME = {
+  'code[class*="language-"]': { color: "#d4d4d8", background: "none" },
+  'pre[class*="language-"]': {
+    color: "#d4d4d8",
+    background: "transparent",
+    margin: 0,
+    padding: "12px 14px",
+    overflow: "auto",
+  },
+  comment: { color: "#6b7280" },
+  prolog: { color: "#6b7280" },
+  doctype: { color: "#6b7280" },
+  cdata: { color: "#6b7280" },
+  punctuation: { color: "#a1a1aa" },
+  property: { color: "#93c5fd" },
+  tag: { color: "#93c5fd" },
+  boolean: { color: "#f0abfc" },
+  number: { color: "#f0abfc" },
+  constant: { color: "#f0abfc" },
+  symbol: { color: "#f0abfc" },
+  deleted: { color: "#fca5a5" },
+  selector: { color: "#86efac" },
+  "attr-name": { color: "#86efac" },
+  string: { color: "#86efac" },
+  char: { color: "#86efac" },
+  builtin: { color: "#fcd34d" },
+  inserted: { color: "#86efac" },
+  operator: { color: "#a1a1aa" },
+  entity: { color: "#fcd34d" },
+  url: { color: "#93c5fd" },
+  atrule: { color: "#c4b5fd" },
+  "attr-value": { color: "#86efac" },
+  keyword: { color: "#c4b5fd" },
+  function: { color: "#7dd3fc" },
+  "class-name": { color: "#fcd34d" },
+  regex: { color: "#fca5a5" },
+  important: { color: "#fca5a5", fontWeight: "bold" },
+  variable: { color: "#e4e4e7" },
+  bold: { fontWeight: "bold" },
+  italic: { fontStyle: "italic" },
+};
+
+/** 代码块：交给 Ant Design X 的高亮组件，语言从 fence 的 info string 拿 */
+function MarkdownCode({ children, block, lang, className }: ComponentProps) {
+  const code = typeof children === "string" ? children : String(children ?? "");
+  if (!block) {
+    return (
+      <code className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[12.5px] text-zinc-100">
+        {code}
+      </code>
+    );
+  }
+  return (
+    <CodeHighlighter
+      lang={lang || "text"}
+      className="my-2"
+      highlightProps={{ style: DARK_CODE_THEME as never }}
+    >
+      {code.replace(/\n$/, "")}
+    </CodeHighlighter>
+  );
+}
+
+const STEP_ICON: Record<string, React.ReactNode> = {
+  intent: <BulbOutlined />,
+  jobs: <ProfileOutlined />,
+  web: <SearchOutlined />,
+  answer: <EditOutlined />,
+};
+
+function stepStatus(status: AgentStep["status"]): ThoughtChainItemType["status"] {
+  if (status === "loading") return "loading";
+  if (status === "error") return "error";
+  return "success";
+}
+
+function stepIcon(step: AgentStep) {
+  if (step.status === "loading") return <LoadingOutlined />;
+  if (step.status === "error") return <CloseCircleOutlined />;
+  return STEP_ICON[step.key] ?? <CheckCircleOutlined />;
+}
+
+/** 历史消息里的卡片是命令 JSON，解析失败就当没有，不让脏数据把整条消息搞挂 */
+function parseCommands(raw: string | null | undefined): A2UICommand[] | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as { commands?: A2UICommand[] };
+    return Array.isArray(parsed?.commands) ? parsed.commands : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function groupOf(value: string | null): string {
+  if (!value) return "更早";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "更早";
+  const today = new Date();
+  const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const diff = startOfToday.getTime() - new Date(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+  ).getTime();
+  if (diff <= 0) return "今天";
+  if (diff <= 86_400_000) return "昨天";
+  if (diff <= 7 * 86_400_000) return "近七天";
+  return "更早";
+}
+
+/**
+ * AI 会话。视觉仍是原版（功能应用 / 联网搜索 / 思考等级 / 打字火花），
+ * 能力全量接到真实链路：思考链走 Think、检索过程走 ThoughtChain、
+ * 引用走 Sources、正文走 XMarkdown（含代码高亮），历史会话收在左上角弹窗。
+ */
 export default function ChatPanel() {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const { ready, auth } = useAuthReady();
+  const [messages, setMessages] = useState<Bubble[]>([]);
   const [status, setStatus] = useState<ChatStatus>("idle");
-  const [agentKey, setAgentKey] = useState("ai_writing");
   const [webSearch, setWebSearch] = useState(true);
-  const [modelKey, setModelKey] = useState("auto");
+  const [models, setModels] = useState<AgentModel[]>([]);
+  const [modelKey, setModelKey] = useState<string | null>(null);
   const [effort, setEffort] = useState<string>("中");
   const [effortOpen, setEffortOpen] = useState(false);
+  const [conversations, setConversations] = useState<AgentConversation[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [error, setError] = useState("");
+  const [lastBalance, setLastBalance] = useState<number | null>(null);
+  /** 思考过程面板的展开态：默认跟随流式（思考中展开，答完可收起） */
+  const [thinkOpen, setThinkOpen] = useState<Record<string, boolean>>({});
   const senderRef = useRef<GetRef<typeof Sender>>(null);
-  const nextId = useRef(1);
+  const streamRef = useRef<AbortController | null>(null);
+  const nextKey = useRef(1);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  const loggedIn = auth != null;
+  const loading = ACTIVE_STATUSES.includes(status);
+  const isEmpty = messages.length === 0;
+  const maxed = effort === EFFORTS[EFFORTS.length - 1];
+  const sparkRef = useRef<HTMLCanvasElement | null>(null);
+  const typing = useRef({ energy: 0, strokes: 0 });
 
   useEffect(() => {
     const pending = timers.current;
@@ -149,6 +260,28 @@ export default function ChatPanel() {
       pending.forEach(clearTimeout);
     };
   }, []);
+
+  const reloadConversations = useCallback(async () => {
+    const list = await fetchConversations();
+    setConversations(list);
+    return list;
+  }, []);
+
+  // 登录后拉模型清单与历史会话；模型缺省选 priority 最高（后端已排序）
+  useEffect(() => {
+    if (!ready || !loggedIn) return;
+    void reloadConversations().catch(() => {});
+    void fetchAgentModels()
+      .then((list) => {
+        setModels(list);
+        setModelKey((prev) => prev ?? list[0]?.id ?? null);
+      })
+      .catch(() => {});
+  }, [ready, loggedIn, reloadConversations]);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
+  }, [messages]);
 
   // 触发即出队，不然长会话里已完成的句柄会一直堆在数组里
   const schedule = useCallback((fn: () => void, ms: number) => {
@@ -159,19 +292,180 @@ export default function ChatPanel() {
     timers.current.add(id);
   }, []);
 
-  const finishTurn = useCallback(() => {
-    // 真实 AI 请求接入点：modelKey / effort / deepSearch 随请求下发；
-    // 请求 resolve / SSE 结束 / 取消 / 超时后收敛回空闲
-    setStatus("completed");
-    schedule(() => setStatus("idle"), 800);
-  }, [schedule]);
+  const openConversation = useCallback(
+    async (id: string) => {
+      if (loading) return;
+      setHistoryOpen(false);
+      setError("");
+      try {
+        const rows = await fetchMessages(id);
+        setMessages(
+          rows.map((row) => ({
+            key: row.id,
+            role: row.role,
+            text: row.content,
+            reasoning: row.reasoning ?? undefined,
+            ui: parseCommands(row.ui),
+            credits: row.credits,
+            modelCode: row.modelCode,
+          })),
+        );
+        setActiveId(id);
+      } catch {
+        setError("会话读取失败，请刷新重试");
+      }
+    },
+    [loading],
+  );
 
-  const agent = AGENTS[agentKey];
-  const loading = ACTIVE_STATUSES.includes(status);
-  const isEmpty = messages.length === 0;
-  const maxed = effort === EFFORTS[EFFORTS.length - 1];
-  const sparkRef = useRef<HTMLCanvasElement | null>(null);
-  const typing = useRef({ energy: 0, strokes: 0 });
+  const handleDeleteConversation = useCallback(
+    async (id: string) => {
+      try {
+        await deleteConversation(id);
+        await reloadConversations();
+        if (activeId === id) {
+          setActiveId(null);
+          setMessages([]);
+        }
+      } catch {
+        setError("删除失败");
+      }
+    },
+    [activeId, reloadConversations],
+  );
+
+  /** 所有流式回调都只改「最后一条 assistant」，不重排列表 */
+  const patchLast = useCallback((patch: (last: Bubble) => Bubble) => {
+    setMessages((prev) => {
+      const index = prev.length - 1;
+      if (index < 0 || prev[index].role !== "assistant") return prev;
+      const next = [...prev];
+      next[index] = patch(next[index]);
+      return next;
+    });
+  }, []);
+
+  const handleSubmit = useCallback(
+    (text: string) => {
+      const trimmed = text.trim();
+      if (!trimmed || loading || !loggedIn) return;
+      senderRef.current?.clear?.();
+      setError("");
+      const assistantKey = `a-${nextKey.current++}`;
+      setMessages((prev) => [
+        ...prev,
+        { key: `u-${nextKey.current++}`, role: "user", text: trimmed },
+        { key: assistantKey, role: "assistant", text: "", streaming: true },
+      ]);
+      setStatus("streaming");
+
+      const controller = new AbortController();
+      streamRef.current = controller;
+      void (async () => {
+        try {
+          const result: TurnResult = await streamChat({
+            content: trimmed,
+            conversationId: activeId,
+            modelId: modelKey,
+            webSearch,
+            effort: EFFORT_VALUES[effort] ?? "medium",
+            signal: controller.signal,
+            onDelta: (chunk) =>
+              patchLast((last) => ({ ...last, text: last.text + chunk })),
+            onReasoning: (chunk) =>
+              patchLast((last) => ({
+                ...last,
+                reasoning: (last.reasoning ?? "") + chunk,
+              })),
+            onStep: (step) =>
+              patchLast((last) => {
+                const steps = [...(last.steps ?? [])];
+                const index = steps.findIndex((item) => item.key === step.key);
+                if (index >= 0) steps[index] = step;
+                else steps.push(step);
+                return { ...last, steps };
+              }),
+            onSources: (sources) =>
+              patchLast((last) => ({ ...last, sources })),
+            onUi: (payload) =>
+              patchLast((last) => ({ ...last, ui: [...(last.ui ?? []), ...payload.commands] })),
+          });
+          patchLast((last) => ({
+            ...last,
+            key: result.messageId,
+            credits: result.credits,
+            modelCode: result.modelCode,
+            streaming: false,
+          }));
+          setLastBalance(result.balance);
+          if (!activeId) {
+            setActiveId(result.conversationId);
+            void reloadConversations();
+          }
+          setStatus("completed");
+          schedule(() => setStatus("idle"), 800);
+        } catch (cause) {
+          const message =
+            cause instanceof Error ? cause.message : "发送失败，请稍后再试";
+          if (!controller.signal.aborted) {
+            setError(message);
+            setStatus("error");
+            setMessages((prev) => {
+              const next = [...prev];
+              const last = next[next.length - 1];
+              if (last && last.role === "assistant" && !last.text && !last.reasoning) {
+                next.splice(next.length - 1, 1);
+              } else if (last && last.role === "assistant") {
+                next[next.length - 1] = { ...last, streaming: false };
+              }
+              return next;
+            });
+          } else {
+            setStatus("idle");
+            patchLast((last) => ({ ...last, streaming: false }));
+          }
+        } finally {
+          streamRef.current = null;
+        }
+      })();
+    },
+    [
+      activeId,
+      loading,
+      loggedIn,
+      modelKey,
+      patchLast,
+      effort,
+      reloadConversations,
+      schedule,
+      webSearch,
+    ],
+  );
+
+  const handleCancel = useCallback(() => {
+    streamRef.current?.abort();
+    streamRef.current = null;
+    setStatus("idle");
+  }, []);
+
+  const modelItems: MenuProps["items"] = models.map((m) => ({
+    key: m.id,
+    icon: <RobotOutlined />,
+    label: (
+      <Flex gap={8} align="center">
+        {m.displayName}
+        <span className="text-xs text-zinc-400">
+          {m.thinking ? "支持思考" : m.provider}
+        </span>
+      </Flex>
+    ),
+  }));
+
+  const activeModel = models.find((m) => m.id === modelKey);
+
+  const modelItemClick: MenuProps["onClick"] = (info) => {
+    setModelKey(info.key);
+  };
 
   const effortIndex = EFFORTS.indexOf(effort);
   const stepAt = (i: number) =>
@@ -209,6 +503,7 @@ export default function ChatPanel() {
     }
   };
 
+  // 思考等级拉满时的烟花：写之前那版原样保留
   useEffect(() => {
     const canvas = sparkRef.current;
     if (!maxed || !canvas) return undefined;
@@ -329,52 +624,6 @@ export default function ChatPanel() {
     };
   }, [maxed]);
 
-  const agentItems: MenuProps["items"] = Object.keys(AGENTS).map((key) => ({
-    key,
-    icon: AGENTS[key].icon,
-    label: AGENTS[key].label,
-  }));
-
-  const modelItems: MenuProps["items"] = Object.keys(MODELS).map((key) => ({
-    key,
-    icon: <RobotOutlined />,
-    label: (
-      <Flex gap={8} align="center">
-        {MODELS[key].label}
-        <span className="text-xs text-zinc-400">{MODELS[key].hint}</span>
-      </Flex>
-    ),
-  }));
-
-  const agentItemClick: MenuProps["onClick"] = (info) => {
-    setAgentKey(info.key);
-  };
-
-  const modelItemClick: MenuProps["onClick"] = (info) => {
-    setModelKey(info.key);
-  };
-
-  const handleSubmit = useCallback(
-    (text: string) => {
-      const trimmed = text.trim();
-      if (!trimmed || ACTIVE_STATUSES.includes(status)) return;
-      setMessages((prev) => [
-        ...prev,
-        { id: nextId.current++, role: "user", text: trimmed },
-      ]);
-      senderRef.current?.clear?.();
-      setStatus("sending");
-      schedule(finishTurn, 1200);
-    },
-    [status, finishTurn, schedule],
-  );
-
-  const handleCancel = useCallback(() => {
-    timers.current.forEach(clearTimeout);
-    timers.current.clear();
-    finishTurn();
-  }, [finishTurn]);
-
   const sender = (
     <div className="prompt-field relative" data-max={maxed ? "" : undefined}>
       {maxed ? (
@@ -386,9 +635,8 @@ export default function ChatPanel() {
       ) : null}
       <Sender
         ref={senderRef}
-        skill={agent.skill}
-        slotConfig={agent.slotConfig}
-        placeholder="按 Enter 发送消息"
+        placeholder={loggedIn ? "按 Enter 发送消息" : "登录后开始对话"}
+        disabled={!loggedIn}
         loading={loading}
         autoSize={{ minRows: 3, maxRows: 6 }}
         suffix={false}
@@ -398,157 +646,418 @@ export default function ChatPanel() {
         }}
         onSubmit={handleSubmit}
         onCancel={handleCancel}
-      footer={(actionNode) => (
-        <Flex justify="space-between" align="center">
-          <Flex gap="small" align="center">
-            <Button style={ICON_STYLE} type="text" icon={<PaperClipOutlined />} />
-            <Switch
-              value={webSearch}
-              icon={<OpenAIOutlined />}
-              checkedChildren={
-                <div>
-                  联网搜索:<span style={SWITCH_TEXT_STYLE}>开启</span>
-                </div>
-              }
-              unCheckedChildren={
-                <div>
-                  联网搜索:<span style={SWITCH_TEXT_STYLE}>关闭</span>
-                </div>
-              }
-              onChange={(checked: boolean) => setWebSearch(checked)}
-            />
-            <Dropdown
-              menu={{
-                selectedKeys: [agentKey],
-                onClick: agentItemClick,
-                items: agentItems,
-              }}
-            >
-              <Switch value={false} icon={<ThunderboltOutlined />}>
-                功能应用
-              </Switch>
-            </Dropdown>
-            <Dropdown
-              menu={{
-                selectedKeys: [modelKey],
-                onClick: modelItemClick,
-                items: modelItems,
-              }}
-            >
-              <Switch value={false} icon={<RobotOutlined />}>
-                {MODELS[modelKey].label}
-              </Switch>
-            </Dropdown>
-          </Flex>
-          <Flex gap="small" align="center">
-            <Popover
-              trigger="click"
-              open={effortOpen}
-              onOpenChange={setEffortOpen}
-              arrow={false}
-              content={
-                <div className="effort-panel" data-max={maxed ? "" : undefined}>
-                  <div className="effort-panel__head">
-                    <span className="effort-panel__title">思考等级</span>
-                    <span className="effort-panel__level">{effort}</span>
-                    <span
-                      className="effort-panel__help"
-                      title="等级越高，回答前思考越久"
-                    >
-                      <QuestionCircleOutlined style={{ fontSize: 14 }} />
-                    </span>
+        footer={(actionNode) => (
+          <Flex justify="space-between" align="center">
+            <Flex gap="small" align="center">
+              <Button style={ICON_STYLE} type="text" icon={<PaperClipOutlined />} />
+              <Switch
+                value={webSearch}
+                icon={<OpenAIOutlined />}
+                checkedChildren={
+                  <div>
+                    联网搜索:<span style={SWITCH_TEXT_STYLE}>开启</span>
                   </div>
-                  <div className="effort-panel__ends">
-                    <span>更快</span>
-                    <span>更聪明</span>
+                }
+                unCheckedChildren={
+                  <div>
+                    联网搜索:<span style={SWITCH_TEXT_STYLE}>关闭</span>
                   </div>
-                  <div
-                    className="effort-panel__track"
-                    role="slider"
-                    tabIndex={0}
-                    aria-label="思考等级"
-                    aria-valuemin={0}
-                    aria-valuemax={EFFORTS.length - 1}
-                    aria-valuenow={effortIndex}
-                    aria-valuetext={effort}
-                    style={
-                      {
-                        "--ep-x": stepAt(effortIndex),
-                        "--ep-fill": fillAt(effortIndex),
-                      } as React.CSSProperties
-                    }
-                    onPointerDown={(e) => {
-                      if (e.button !== 0) return;
-                      try {
-                        e.currentTarget.setPointerCapture(e.pointerId);
-                      } catch {
-                        // pointer capture unsupported
+                }
+                onChange={(checked: boolean) => setWebSearch(checked)}
+              />
+              <Dropdown
+                menu={{
+                  selectedKeys: modelKey ? [modelKey] : [],
+                  onClick: modelItemClick,
+                  items: modelItems,
+                }}
+              >
+                <Switch value={false} icon={<RobotOutlined />}>
+                  {activeModel?.displayName ?? "选择模型"}
+                </Switch>
+              </Dropdown>
+            </Flex>
+            <Flex gap="small" align="center">
+              <Popover
+                trigger="click"
+                open={effortOpen}
+                onOpenChange={setEffortOpen}
+                arrow={false}
+                content={
+                  <div className="effort-panel" data-max={maxed ? "" : undefined}>
+                    <div className="effort-panel__head">
+                      <span className="effort-panel__title">思考等级</span>
+                      <span className="effort-panel__level">{effort}</span>
+                      <span
+                        className="effort-panel__help"
+                        title="等级越高，回答前思考越久"
+                      >
+                        <QuestionCircleOutlined style={{ fontSize: 14 }} />
+                      </span>
+                    </div>
+                    <div className="effort-panel__ends">
+                      <span>更快</span>
+                      <span>更聪明</span>
+                    </div>
+                    <div
+                      className="effort-panel__track"
+                      role="slider"
+                      tabIndex={0}
+                      aria-label="思考等级"
+                      aria-valuemin={0}
+                      aria-valuemax={EFFORTS.length - 1}
+                      aria-valuenow={effortIndex}
+                      aria-valuetext={effort}
+                      style={
+                        {
+                          "--ep-x": stepAt(effortIndex),
+                          "--ep-fill": fillAt(effortIndex),
+                        } as React.CSSProperties
                       }
-                      e.currentTarget.focus({ preventScroll: true });
-                      effortFromPointer(e);
-                    }}
-                    onPointerMove={(e) => {
-                      if (e.buttons & 1) effortFromPointer(e);
-                    }}
-                    onKeyDown={onEffortKey}
-                  >
-                    <span className="effort-panel__fill" />
-                    {EFFORTS.map((label, i) => (
-                      <i
-                        key={label}
-                        className="effort-panel__dot"
-                        style={{ left: stepAt(i) }}
-                      />
-                    ))}
-                    <span className="effort-panel__thumb" />
+                      onPointerDown={(e) => {
+                        if (e.button !== 0) return;
+                        try {
+                          e.currentTarget.setPointerCapture(e.pointerId);
+                        } catch {
+                          // pointer capture unsupported
+                        }
+                        e.currentTarget.focus({ preventScroll: true });
+                        effortFromPointer(e);
+                      }}
+                      onPointerMove={(e) => {
+                        if (e.buttons & 1) effortFromPointer(e);
+                      }}
+                      onKeyDown={onEffortKey}
+                    >
+                      <span className="effort-panel__fill" />
+                      {EFFORTS.map((label, i) => (
+                        <i
+                          key={label}
+                          className="effort-panel__dot"
+                          style={{ left: stepAt(i) }}
+                        />
+                      ))}
+                      <span className="effort-panel__thumb" />
+                    </div>
                   </div>
-                </div>
-              }
-            >
-              <Switch value={false} icon={<BulbOutlined />}>
-                <span
-                  style={
-                    effort === EFFORTS[EFFORTS.length - 1]
-                      ? { color: SPARK_COLOR }
-                      : undefined
-                  }
-                >
-                  {effort}
-                </span>
-              </Switch>
-            </Popover>
-            <Button type="text" style={ICON_STYLE} icon={<ApiOutlined />} />
-            <Divider orientation="vertical" />
-            {actionNode}
+                }
+              >
+                <Switch value={false} icon={<BulbOutlined />}>
+                  <span
+                    style={
+                      effort === EFFORTS[EFFORTS.length - 1]
+                        ? { color: SPARK_COLOR }
+                        : undefined
+                    }
+                  >
+                    {effort}
+                  </span>
+                </Switch>
+              </Popover>
+              <Button type="text" style={ICON_STYLE} icon={<ApiOutlined />} />
+              <Divider orientation="vertical" />
+              {actionNode}
+            </Flex>
           </Flex>
-        </Flex>
-      )}
+        )}
       />
     </div>
   );
 
+  /**
+   * 卡片按钮：action 带的是数据模型快照，业务自己从里面取需要的东西拼追问。
+   * ask 用 jobIndex 定位岗位，open 用绑定出来的 url。
+   */
+  /** 确认后把该 surface 的数据模型翻成「已写入/已取消」，按钮随之消失 */
+  const settleSurface = useCallback((surfaceId: string, status: string) => {
+    setMessages((prev) =>
+      prev.map((message) => {
+        const owns = message.ui?.some(
+          (command) =>
+            "createSurface" in command && command.createSurface.surfaceId === surfaceId,
+        );
+        if (!owns) return message;
+        const patch: A2UICommand[] = [
+          { version: "v0.9", updateDataModel: { surfaceId, path: "/pending", value: false } },
+          { version: "v0.9", updateDataModel: { surfaceId, path: "/status", value: status } },
+        ];
+        return { ...message, ui: [...(message.ui ?? []), ...patch] };
+      }),
+    );
+  }, []);
+
+  const handleCardAction = useCallback(
+    (payload: ActionPayload) => {
+      const context = payload.context ?? {};
+      if (payload.name === "confirm_action" || payload.name === "cancel_action") {
+        const actionId = context.actionId == null ? "" : String(context.actionId);
+        if (!actionId) return;
+        void (async () => {
+          try {
+            if (payload.name === "confirm_action") {
+              await applyAgentAction(actionId);
+              settleSurface(payload.surfaceId, "已写入 ✅");
+            } else {
+              await rejectAgentAction(actionId);
+              settleSurface(payload.surfaceId, "已取消");
+            }
+          } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "操作失败，请重试");
+          }
+        })();
+        return;
+      }
+      if (payload.name === "ask") {
+        const jobs = Array.isArray(context.jobs) ? context.jobs : [];
+        const job = jobs[Number(context.jobIndex ?? 0)] as { label?: string } | undefined;
+        if (job?.label) {
+          handleSubmit(`帮我分析 ${job.label} 这个岗位和我的匹配度，以及该怎么准备`);
+        }
+      } else if (payload.name === "open") {
+        const url = context.url;
+        if (typeof url === "string" && url) window.open(url, "_blank", "noopener");
+      }
+    },
+    [handleSubmit, settleSurface],
+  );
+
+  /** 助手气泡内容：思考链 → 检索步骤 → 正文 → 卡片 → 来源 */
+  const renderAnswer = (message: Bubble) => (content: string) => {
+    const chains: ThoughtChainItemType[] = (message.steps ?? []).map((step) => ({
+      key: step.key,
+      title: step.title,
+      description: step.description,
+      status: stepStatus(step.status),
+      icon: stepIcon(step),
+      collapsible: false,
+    }));
+    return (
+      <div className="chat-answer">
+        {message.reasoning ? (
+          <Think
+            className="chat-think"
+            title={message.streaming && !message.text ? "正在思考" : "思考过程"}
+            loading={Boolean(message.streaming && !message.text)}
+            blink={Boolean(message.streaming && !message.text)}
+            defaultExpanded={Boolean(message.streaming && !message.text)}
+          >
+            <div className="chat-think__body">{message.reasoning}</div>
+          </Think>
+        ) : null}
+        {chains.length > 0 ? (
+          <ThoughtChain className="chat-chain" items={chains} />
+        ) : null}
+        <XMarkdown
+          className="chat-markdown"
+          content={content}
+          openLinksInNewTab
+          components={{ code: MarkdownCode }}
+          streaming={{
+            hasNextChunk: Boolean(message.streaming),
+            tail: Boolean(message.streaming),
+          }}
+        />
+        {message.ui ? (
+          <A2uiBox commands={message.ui} onAction={handleCardAction} />
+        ) : null}
+        {message.sources && message.sources.length > 0 ? (
+          <Sources
+            className="chat-sources"
+            title={`参考 ${message.sources.length} 个来源`}
+            expandIconPosition="end"
+            defaultExpanded={false}
+            items={message.sources.map((source) => ({
+              key: source.key,
+              title: source.title,
+              url: source.url,
+              description: source.description,
+              icon: source.kind === "job" ? <ProfileOutlined /> : <LinkOutlined />,
+            }))}
+            onClick={(item) => {
+              if (item.url) window.open(item.url, "_blank", "noopener");
+            }}
+          />
+        ) : null}
+      </div>
+    );
+  };
+
+  const bubbleItems: BubbleItemType[] = useMemo(
+    () =>
+      messages.map((message) =>
+        message.role === "user"
+          ? {
+              key: message.key,
+              role: "user",
+              placement: "end",
+              variant: "filled",
+              className: "chat-bubble-user",
+              content: message.text,
+            }
+          : {
+              key: message.key,
+              role: "ai",
+              placement: "start",
+              variant: "borderless",
+              className: "chat-bubble-ai",
+              avatar: (
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-violet-500/30 to-sky-500/20 text-violet-200">
+                  <RobotOutlined />
+                </span>
+              ),
+              content: message.text,
+              contentRender: renderAnswer(message),
+              loading: Boolean(
+                message.streaming &&
+                  !message.text &&
+                  !message.reasoning &&
+                  !message.steps?.length,
+              ),
+              footer:
+                message.credits != null ? (
+                  <span className="text-[11px] text-zinc-500">
+                    {message.modelCode} · 本条消耗 {message.credits} Credits
+                  </span>
+                ) : null,
+            },
+      ),
+    // renderAnswer 依赖 message 本身与思考面板展开态，任一变化都要重建
+    [messages, thinkOpen],
+  );
+
+  const conversationItems: ConversationsProps["items"] = useMemo(
+    () =>
+      conversations.map((conversation) => ({
+        key: conversation.id,
+        label: conversation.title,
+        group: groupOf(conversation.lastMessageAt),
+      })),
+    [conversations],
+  );
+
+  const conversationMenu = useCallback(
+    (conversation: ConversationItemType) => ({
+      items: [
+        {
+          key: "delete",
+          label: "删除会话",
+          danger: true,
+        },
+      ],
+      onClick: ({ key, domEvent }: MenuClickInfo) => {
+        domEvent.stopPropagation();
+        if (key === "delete") void handleDeleteConversation(String(conversation.key));
+      },
+    }),
+    [handleDeleteConversation],
+  );
+
+  if (!ready) {
+    return (
+      <AntdDark>
+        <div className="flex h-full items-center justify-center text-sm text-zinc-500">
+          加载中…
+        </div>
+      </AntdDark>
+    );
+  }
+
   return (
     <AntdDark>
       <div
-        className={`flex h-full ${
+        className={`relative flex h-full ${
           isEmpty ? "items-center justify-center p-6" : "flex-col"
         }`}
         data-status={status}
       >
-        {!isEmpty && (
-          <div className="flex-1 space-y-3 overflow-y-auto p-6">
-            {messages.map((m) => (
-              <div key={m.id} className="flex justify-end">
-                <div className="max-w-[80%] rounded-2xl bg-zinc-800 px-4 py-2.5 text-sm break-words text-zinc-100">
-                  {m.text}
-                </div>
-              </div>
-            ))}
+        {/* 左上角悬浮：历史会话入口 */}
+        <button
+          type="button"
+          aria-label="历史会话"
+          title="历史会话"
+          onClick={() => setHistoryOpen(true)}
+          className="absolute left-4 top-4 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-zinc-300 transition-colors hover:border-white/25 hover:text-white"
+        >
+          <HistoryOutlined style={{ fontSize: 16 }} />
+        </button>
+        {!loggedIn && (
+          <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/30 backdrop-blur-sm">
+            <div className="text-center">
+              <p className="text-sm text-zinc-300">登录后即可使用 AI 会话</p>
+              <Button
+                type="primary"
+                className="mt-4"
+                onClick={() => {
+                  window.location.href = "/login";
+                }}
+              >
+                去登录
+              </Button>
+            </div>
           </div>
         )}
-        <div className={`w-full max-w-3xl ${isEmpty ? "" : "mx-auto p-4 pt-0"}`}>
+
+        {!isEmpty && (
+          <div ref={scrollRef} className="chat-scroll flex-1 overflow-y-auto px-6 py-6">
+            <div className="mx-auto w-full max-w-3xl">
+              <Bubble.List
+                autoScroll
+                items={bubbleItems}
+                className="chat-bubble-list"
+                styles={{ bubble: { maxWidth: "100%" } }}
+              />
+              {error && (
+                <p className="mt-2 text-center text-xs text-rose-300">{error}</p>
+              )}
+            </div>
+          </div>
+        )}
+        <div
+          className={`w-full max-w-3xl shrink-0 ${isEmpty ? "" : "mx-auto px-6 pb-4"}`}
+        >
           {sender}
+          {lastBalance !== null && (
+            <p className="mt-2 text-center text-[11px] text-zinc-600">
+              额度余额 {lastBalance}
+            </p>
+          )}
         </div>
+
+        {/* 历史会话弹窗 */}
+        <Modal
+          open={historyOpen}
+          title="历史会话"
+          footer={null}
+          onCancel={() => setHistoryOpen(false)}
+          width={420}
+          styles={{ body: { paddingTop: 8 } }}
+        >
+          <Conversations
+            items={conversationItems}
+            activeKey={activeId ?? undefined}
+            onActiveChange={(key) => void openConversation(String(key))}
+            groupable
+            menu={conversationMenu}
+            style={{ width: "100%" }}
+            creation={{
+              label: "新会话",
+              align: "start",
+              onClick: () => {
+                // 会话在首条消息发送时由后端创建；这里清空画布开新对话
+                if (loading) return;
+                setActiveId(null);
+                setMessages([]);
+                setHistoryOpen(false);
+                void createConversation().then(reloadConversations).catch(() => {});
+              },
+            }}
+          />
+          {conversations.length === 0 && (
+            <p className="px-2.5 py-4 text-[11px] leading-5 text-zinc-500">
+              还没有会话，发送第一条消息即可开始
+            </p>
+          )}
+        </Modal>
       </div>
     </AntdDark>
   );
