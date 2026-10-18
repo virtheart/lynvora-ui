@@ -318,7 +318,10 @@ export default function DashboardView() {
               />
             </div>
             <div className="flex flex-col gap-4">
-              <ProfilePanel profile={profile} error={profileError} />
+              {/* 已满且不缺东西就不占位置：完整度卡是催办位，办完就撤 */}
+              {(!profile || profileError || profile.completeness < 100 || profile.missing.length > 0) && (
+                <ProfilePanel profile={profile} error={profileError} />
+              )}
               <AssistantPanel balance={creditBalance} />
             </div>
           </div>

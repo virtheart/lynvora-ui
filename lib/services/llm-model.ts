@@ -16,8 +16,12 @@ export type LlmModelRow = {
   maxConcurrency: number;
   status: number;
   enableThinking: number;
+  /** 供应商成本价 元/百万 tokens */
   inputPrice: string;
   outputPrice: string;
+  /** 售出价 Credits/百万 tokens；null = 按成本透传 */
+  creditInput: string | null;
+  creditOutput: string | null;
   remark: string | null;
 };
 
@@ -33,14 +37,33 @@ export type LlmModelUpsert = {
   enableThinking: number;
   inputPrice: string;
   outputPrice: string;
+  creditInput?: string | null;
+  creditOutput?: string | null;
   remark?: string;
 };
 
-export type LlmUsage = {
+export type LlmUsageModel = {
+  modelCode: string;
+  displayName: string;
   turns: number;
   inputTokens: number;
   outputTokens: number;
   credits: number;
+  costYuan: number;
+  revenueYuan: number;
+  profitYuan: number;
+};
+
+export type LlmUsage = {
+  days: number;
+  turns: number;
+  inputTokens: number;
+  outputTokens: number;
+  credits: number;
+  costYuan: number;
+  revenueYuan: number;
+  profitYuan: number;
+  models: LlmUsageModel[];
 };
 
 export function fetchLlmModels(): Promise<LlmModelRow[]> {
@@ -59,6 +82,32 @@ export function deleteLlmModel(id: string): Promise<void> {
   return api<void>(`/llm/model/${id}`, { method: "DELETE" });
 }
 
-export function fetchLlmUsage(): Promise<LlmUsage> {
-  return api<LlmUsage>("/llm/usage");
+/**
+ * days=7/30 为窗口，0=全部。
+ * 后端全局把 Long 序列化成字符串（雪花 ID 防精度丢失），统计数字在这里归一化回 number。
+ */
+export async function fetchLlmUsage(days = 30): Promise<LlmUsage> {
+  const raw = await api<Record<string, unknown>>(`/llm/usage?days=${days}`);
+  const models = ((raw.models as Record<string, unknown>[]) ?? []).map((m) => ({
+    modelCode: String(m.modelCode),
+    displayName: String(m.displayName),
+    turns: Number(m.turns),
+    inputTokens: Number(m.inputTokens),
+    outputTokens: Number(m.outputTokens),
+    credits: Number(m.credits),
+    costYuan: Number(m.costYuan),
+    revenueYuan: Number(m.revenueYuan),
+    profitYuan: Number(m.profitYuan),
+  }));
+  return {
+    days: Number(raw.days),
+    turns: Number(raw.turns),
+    inputTokens: Number(raw.inputTokens),
+    outputTokens: Number(raw.outputTokens),
+    credits: Number(raw.credits),
+    costYuan: Number(raw.costYuan),
+    revenueYuan: Number(raw.revenueYuan),
+    profitYuan: Number(raw.profitYuan),
+    models,
+  };
 }
