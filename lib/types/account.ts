@@ -17,6 +17,8 @@ export type AccountUser = {
   phone: string | null;
   /** 是否已绑定微信。后端只下发布尔值，不下发 unionid 本身 */
   wechatBound: boolean;
+  /** 是否已绑定支付宝。同微信，只下发布尔值 */
+  alipayBound: boolean;
   status: number;
   roles: string[];
   lastLoginTime: string | null;

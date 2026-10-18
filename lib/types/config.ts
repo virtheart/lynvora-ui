@@ -34,10 +34,14 @@ export const CONFIG_GROUP_LABEL: Record<string, string> = {
   mail: "邮件",
   site: "站点",
   payment: "支付",
+  sms: "短信",
+  auth: "登录方式",
 };
 
 export const CONFIG_GROUP_HINT: Record<string, string> = {
   mail: "SMTP 改了下一封信就生效，不用重启服务。密码留空表示不修改。",
   site: "站点的对外信息，比如名称与备案号。",
   payment: "支付渠道的密钥；支付宝沙盒与正式环境只是网关地址和密钥不同。",
+  sms: "阿里云短信通道与发送风控，全部参数后台可改",
+  auth: "登录方式开关，控制登录页展示哪些入口",
 };

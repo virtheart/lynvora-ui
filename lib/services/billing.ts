@@ -1,7 +1,16 @@
 "use client";
 
 import { api } from "@/lib/http";
-import type { AgentCredit, Membership, Plan } from "@/lib/types/billing";
+import type {
+  AgentCredit,
+  Membership,
+  OrderScene,
+  PayChannel,
+  Plan,
+} from "@/lib/types/billing";
+
+/** 形状契约在 types/billing，这里转出去，调用方只认一个入口 */
+export type { OrderScene, PayChannel } from "@/lib/types/billing";
 
 /**
  * 会员、套餐与 Agent 额度接口。都只作用于当前登录者，没有"按 id 查别人"的入口。
@@ -19,15 +28,25 @@ export function fetchMyMembership() {
   return api<Membership | null>("/membership/me");
 }
 
+/** 当前可用的支付渠道；访客也能查（公开信息） */
+export function fetchPayChannels() {
+  return api<PayChannel[]>("/pay/channels");
+}
+
+/** 开/关到期自动续订 */
+export function setAutoRenew(enabled: boolean) {
+  return api<void>("/membership/auto-renew", {
+    method: "PATCH",
+    body: JSON.stringify({ enabled }),
+  });
+}
+
 /** 我的额度：余额 + 最近 20 条流水。首次调用会补发新人额度 */
 export function fetchMyCredits() {
   return api<AgentCredit>("/agent/credits/me");
 }
 
 /* ===== 下单与支付 ===== */
-
-/** 支付场景：pc 电脑网站支付 / wap 手机网站支付 */
-export type OrderScene = "pc" | "wap";
 
 export type Order = {
   orderNo: string;
@@ -47,7 +66,19 @@ export type OrderCreated = {
    *
    * <p>这是表单不是 URL：必须渲染进 DOM 再 submit，location.href 只会看到一串参数。
    */
-  paymentHtml: string;
+  paymentHtml: string | null;
+  /**
+   * 微信 Native 二维码链接（weixin://wxpay/bizpayurl?...）。
+   *
+   * <p>前端转成二维码图片展示，有效期 2 小时；不要截断或改写。
+   */
+  codeUrl: string | null;
+  /**
+   * 微信 H5 支付跳转链接，有效期 5 分钟。
+   *
+   * <p>官方规则：整串直接跳，只允许已有 redirect_url 参数，禁止再拼其他参数或截断。
+   */
+  h5Url: string | null;
 };
 
 /**
@@ -60,6 +91,10 @@ export function createOrder(body: {
   planId?: string;
   amountYuan?: number;
   scene?: OrderScene;
+  /** 会员订单：到期自动续订 */
+  autoRenew?: boolean;
+  /** 支付渠道，多个渠道都启用时由用户选 */
+  channel?: "alipay" | "wechat";
 }) {
   return api<OrderCreated>("/order", { method: "POST", body: JSON.stringify(body) });
 }

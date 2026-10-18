@@ -4,6 +4,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { api, setTokenProvider, setUnauthorizedHandler } from "@/lib/http";
 import type { AccountUser, Auth, WechatQr } from "@/lib/types/account";
 
+export type { Auth };
+
 /**
  * 登录态服务：一个 token + 它对应的那个人，外加认证相关的全部接口。
  *
@@ -201,7 +203,21 @@ function stripTicketFromUrl(): void {
 }
 
 /**
- * 微信扫码成功后，浏览器被 302 直接送回用户原来在看的那一页，地址上带着一次性 ticket。
+ * 地址上的「待定身份票据」：扫码成功但微信/支付宝认不出账号时，
+ * 回调 302 会带回它而不是登录 ticket。读出来并从地址上摘掉，由调用方
+ * 弹「绑定现有账号 / 注册新账号」的选择框。
+ */
+export function takePendingIdentityTicket(): string | null {
+  const url = new URL(window.location.href);
+  const pending = url.searchParams.get("pending_ticket");
+  if (!pending) return null;
+  url.searchParams.delete("pending_ticket");
+  window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+  return pending;
+}
+
+/**
+ * 微信/支付宝扫码成功后，浏览器被 302 直接送回用户原来在看的那一页，地址上带着一次性 ticket。
  * 这里就地把它换成 token——受保护页面的守卫会等这次交接完成再接见（见 useAuthReady），
  * 所以不需要专门的中间页，用户感知不到这一跳。
  */
@@ -213,7 +229,13 @@ export function claimTicketHandoff(): Promise<Auth | null> {
     stripTicketFromUrl();
     try {
       const auth = await signInWithTicket(ticket);
+      const target = peekReturnTo() ?? "/";
       window.localStorage.removeItem(RETURN_KEY);
+      // 支付宝内嵌二维码场景：授权回调把整个流程落在 iframe 里。本地存储与顶层
+      // 窗口同源共享，换完票让顶层窗口整体跳走，别把主站渲染在 iframe 里
+      if (window.top && window.self !== window.top) {
+        window.top.location.href = new URL(target, window.location.origin).href;
+      }
       return auth;
     } catch {
       return null;
@@ -251,4 +273,333 @@ export function useAuthReady(): { ready: boolean; auth: Auth | null } {
 export function fetchWechatQr(returnTo?: string | null): Promise<WechatQr> {
   const query = returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : "";
   return api<WechatQr>(`/auth/wechat/qrcode${query}`);
+}
+
+/* ===== 邮箱验证码登录与统一身份闭环 ===== */
+
+/** 验证码登录出参：账号存在给 login，不存在给 pendingTicket 让用户选 */
+export type EmailLoginOutcome = {
+  login: { token: string; user: AccountUser } | null;
+  pendingTicket: string | null;
+};
+
+/** 发送登录验证码（60 秒一条，后端限流） */
+export function sendEmailCode(email: string): Promise<void> {
+  return api<void>("/auth/email/code", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}
+
+/** 验证码登录：login 非空 = 直接登录；pendingTicket 非空 = 去选绑定或注册 */
+export async function loginByEmailCode(email: string, code: string): Promise<EmailLoginOutcome> {
+  const out = await api<EmailLoginOutcome>("/auth/email/login", {
+    method: "POST",
+    body: JSON.stringify({ email, code }),
+  });
+  if (out.login) {
+    commit({ token: out.login.token, user: out.login.user });
+  }
+  return out;
+}
+
+/** 用已验证的邮箱注册新账号并登录 */
+export async function registerByEmail(pendingTicket: string, nickname?: string): Promise<Auth> {
+  const result = await api<{ token: string; user: AccountUser }>("/auth/email/register", {
+    method: "POST",
+    body: JSON.stringify({ pendingTicket, nickname }),
+  });
+  const auth: Auth = { token: result.token, user: result.user };
+  commit(auth);
+  return auth;
+}
+
+/**
+ * 扫码（微信/支付宝）带来的身份绑定到「已验证邮箱」所属的现有账号并登录。
+ * 这是「邮箱不存在 → 绑定现有账号」那条路的落点。
+ */
+export async function bindIdentityToEmail(
+  identityPendingTicket: string,
+  emailPendingTicket: string,
+): Promise<Auth> {
+  const result = await api<{ token: string; user: AccountUser }>("/auth/identity/bind-to-email", {
+    method: "POST",
+    body: JSON.stringify({ identityPendingTicket, emailPendingTicket }),
+  });
+  const auth: Auth = { token: result.token, user: result.user };
+  commit(auth);
+  return auth;
+}
+
+/** 仅验证邮箱（不登录），给「绑定现有账号」流程签发待定票据 */
+export function verifyEmailCode(email: string, code: string): Promise<string> {
+  return api<string>("/auth/email/verify", {
+    method: "POST",
+    body: JSON.stringify({ email, code }),
+  });
+}
+
+/** 用扫码身份直接注册新账号并登录（「不绑定，直接注册」那条路） */
+export async function registerByIdentity(pendingTicket: string, nickname?: string): Promise<Auth> {
+  const result = await api<{ token: string; user: AccountUser }>("/auth/identity/register", {
+    method: "POST",
+    body: JSON.stringify({ pendingTicket, nickname }),
+  });
+  const auth: Auth = { token: result.token, user: result.user };
+  commit(auth);
+  return auth;
+}
+
+/** 支付宝登录是否可用（后台配置了登录回调地址才开） */
+export function fetchAlipayAvailable(): Promise<boolean> {
+  return api<boolean>("/auth/alipay/available");
+}
+
+/** 支付宝授权入口：浏览器整页跳过去，回来时走回调 302 */
+export function alipayAuthorizeUrl(returnTo?: string | null): string {
+  const query = returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : "";
+  return `/api/auth/alipay/authorize${query}`;
+}
+
+/* ===== 个人中心：绑定管理 ===== */
+
+/** 账号绑定概况：哪些登录凭据已就位 + 注销冷冻期状态 */
+export type AccountBindings = {
+  username: string | null;
+  email: string | null;
+  phone: string | null;
+  wxBound: boolean;
+  /** 注销冷冻期截止时间；null = 未申请注销 */
+  deleteAt: string | null;
+  /** 是否已设置密码（决定个人中心显示「设置密码」还是「修改密码」） */
+  passwordSet: boolean;
+};
+
+export function fetchAccountBindings(): Promise<AccountBindings> {
+  return api<AccountBindings>("/account/bindings");
+}
+
+/** 一次性设置用户名（设置后永久不可改，前端弹确认） */
+export function setAccountUsername(username: string): Promise<void> {
+  return api<void>("/account/username", {
+    method: "POST",
+    body: JSON.stringify({ username }),
+  });
+}
+
+/** 用邮箱验证码票据绑定邮箱（已登录） */
+export function bindAccountEmail(pendingTicket: string): Promise<void> {
+  return api<void>("/account/email/bind", {
+    method: "POST",
+    body: JSON.stringify({ pendingTicket }),
+  });
+}
+
+/** 给绑定邮箱发解绑验证码 */
+export function sendUnbindEmailCode(): Promise<void> {
+  return api<void>("/account/email/unbind/code", { method: "POST" });
+}
+
+/** 解绑邮箱：需先通过绑定邮箱的验证码验证 */
+export function unbindAccountEmail(code: string): Promise<void> {
+  return api<void>("/account/email/unbind", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+}
+
+export function bindAccountWechat(pendingTicket: string): Promise<void> {
+  return api<void>("/account/wechat/bind", {
+    method: "POST",
+    body: JSON.stringify({ pendingTicket }),
+  });
+}
+
+/** 给解绑微信的验证通道发验证码（短信通道未开通，仅邮箱可用） */
+export function sendUnbindWechatCode(provider: "email" | "phone"): Promise<void> {
+  return api<void>("/account/wechat/unbind/code", {
+    method: "POST",
+    body: JSON.stringify({ provider }),
+  });
+}
+
+/** 解绑微信：需先通过绑定凭据（邮箱）的验证码验证身份 */
+export function unbindAccountWechat(provider: "email" | "phone", code: string): Promise<void> {
+  return api<void>("/account/wechat/unbind", {
+    method: "POST",
+    body: JSON.stringify({ provider, code }),
+  });
+}
+
+/** 申请注销：进入 24 小时冷冻期，返回冷冻期截止时间 */
+export function requestAccountDeletion(): Promise<string> {
+  return api<string>("/account/deletion", { method: "POST" });
+}
+
+/** 撤销注销（冷冻期内） */
+export function cancelAccountDeletion(): Promise<void> {
+  return api<void>("/account/deletion", { method: "DELETE" });
+}
+
+export function bindAccountAlipay(pendingTicket: string): Promise<void> {
+  return api<void>("/account/alipay/bind", {
+    method: "POST",
+    body: JSON.stringify({ pendingTicket }),
+  });
+}
+
+export function unbindAccountAlipay(): Promise<void> {
+  return api<void>("/account/alipay", { method: "DELETE" });
+}
+
+/* ===== 短信验证码登录 / 密码登录 / 登录方式开关 ===== */
+
+/** 登录方式开关（登录页渲染 tab 的唯一依据） */
+export type AuthMethods = {
+  wechat: boolean;
+  alipay: boolean;
+  emailCode: boolean;
+  phoneCode: boolean;
+  password: boolean;
+};
+
+export function fetchAuthMethods(): Promise<AuthMethods> {
+  return api<AuthMethods>("/auth/methods");
+}
+
+/** 发送手机验证码（scene: login / bind / password_reset） */
+export function sendPhoneCode(phone: string, scene: string): Promise<void> {
+  return api<void>("/auth/phone/code", {
+    method: "POST",
+    body: JSON.stringify({ phone, scene }),
+  });
+}
+
+/** 手机验证码登录：login 非空 = 直接登录；pendingTicket 非空 = 去选绑定或注册 */
+export async function loginByPhoneCode(
+  phone: string,
+  code: string,
+): Promise<EmailLoginOutcome> {
+  const out = await api<EmailLoginOutcome>("/auth/phone/login", {
+    method: "POST",
+    body: JSON.stringify({ phone, code }),
+  });
+  if (out.login) {
+    commit({ token: out.login.token, user: out.login.user });
+  }
+  return out;
+}
+
+/** 用已验证的手机号注册新账号并登录 */
+export async function registerByPhone(pendingTicket: string, nickname?: string): Promise<Auth> {
+  const result = await api<{ token: string; user: AccountUser }>("/auth/phone/register", {
+    method: "POST",
+    body: JSON.stringify({ pendingTicket, nickname }),
+  });
+  const auth: Auth = { token: result.token, user: result.user };
+  commit(auth);
+  return auth;
+}
+
+/** 仅验证手机号（不登录），给绑定流程签发待定票据 */
+export function verifyPhoneCode(phone: string, code: string): Promise<string> {
+  return api<string>("/auth/phone/verify", {
+    method: "POST",
+    body: JSON.stringify({ phone, code }),
+  });
+}
+
+/** 扫码身份绑定到「已验证手机号」所属的现有账号并登录 */
+export async function bindIdentityToPhone(
+  identityPendingTicket: string,
+  phonePendingTicket: string,
+): Promise<Auth> {
+  const result = await api<{ token: string; user: AccountUser }>("/auth/identity/bind-to-phone", {
+    method: "POST",
+    body: JSON.stringify({ identityPendingTicket, phonePendingTicket }),
+  });
+  const auth: Auth = { token: result.token, user: result.user };
+  commit(auth);
+  return auth;
+}
+
+/** 密码登录：标识符可以是 账号 / 手机号 / 邮箱 */
+export async function signInWithPassword(identifier: string, password: string): Promise<Auth> {
+  const result = await api<{ token: string; user: AccountUser }>("/auth/login", {
+    method: "POST",
+    body: JSON.stringify({ username: identifier, password }),
+  });
+  const auth: Auth = { token: result.token, user: result.user };
+  commit(auth);
+  return auth;
+}
+
+/** 忘记密码：手机验证码验证后重置 */
+export function resetPasswordByPhone(phone: string, code: string, newPassword: string): Promise<void> {
+  return api<void>("/auth/password/reset", {
+    method: "POST",
+    body: JSON.stringify({ phone, code, newPassword }),
+  });
+}
+
+/* ===== 个人中心：手机号与密码 ===== */
+
+/** 给新手机号发绑定验证码 */
+export function sendPhoneBindCode(phone: string): Promise<void> {
+  return api<void>("/account/phone/bind/code", {
+    method: "POST",
+    body: JSON.stringify({ phone }),
+  });
+}
+
+/** 绑定手机号（验证码验证后） */
+export function bindAccountPhone(phone: string, code: string): Promise<void> {
+  return api<void>("/account/phone/bind", {
+    method: "POST",
+    body: JSON.stringify({ phone, code }),
+  });
+}
+
+/** 给绑定手机号发解绑验证码 */
+export function sendUnbindPhoneCode(): Promise<void> {
+  return api<void>("/account/phone/unbind/code", { method: "POST" });
+}
+
+/** 解绑手机号（验证码验证后） */
+export function unbindAccountPhone(code: string): Promise<void> {
+  return api<void>("/account/phone/unbind", {
+    method: "POST",
+    body: JSON.stringify({ code }),
+  });
+}
+
+/** 首次设置密码：用户名已设置直接设；否则带绑定手机号的短信验证码 */
+export function setAccountPassword(newPassword: string, code?: string): Promise<void> {
+  return api<void>("/account/password/set", {
+    method: "POST",
+    body: JSON.stringify({ code, newPassword }),
+  });
+}
+
+/** 修改密码·发邮箱验证码（首选通道） */
+export function sendPasswordEmailCode(): Promise<void> {
+  return api<void>("/account/password/email-code", { method: "POST" });
+}
+
+/** 修改密码·发短信验证码（备选通道） */
+export function sendPasswordPhoneCode(): Promise<void> {
+  return api<void>("/account/password/phone-code", { method: "POST" });
+}
+
+/** 修改密码：channel = email / phone / old（邮箱手机都没绑时的兜底） */
+export function changeAccountPassword(payload: {
+  channel: "email" | "phone" | "old";
+  code?: string;
+  oldPassword?: string;
+  newPassword: string;
+}): Promise<void> {
+  return api<void>("/account/password/change", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
 }

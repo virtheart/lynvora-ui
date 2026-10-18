@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  BellRing,
   BookMarked,
   Briefcase,
   Building2,
@@ -11,6 +12,7 @@ import {
   LogOut,
   Mail,
   MapPin,
+  CreditCard,
   Settings,
   ShieldHalf,
   Users,
@@ -18,16 +20,38 @@ import {
 import UserAvatar from "@/app/(site)/components/user-avatar";
 import { signOut, useAuth } from "@/lib/services/auth";
 
-const NAV = [
-  { href: "/console", label: "仪表盘", icon: LayoutDashboard },
-  { href: "/console/companies", label: "招录主体", icon: Building2 },
-  { href: "/console/positions", label: "岗位管理", icon: Briefcase },
-  { href: "/console/users", label: "用户管理", icon: Users },
-  { href: "/console/roles", label: "角色管理", icon: ShieldHalf },
-  { href: "/console/dict", label: "字典管理", icon: BookMarked },
-  { href: "/console/regions", label: "城市管理", icon: MapPin },
-  { href: "/console/mail-templates", label: "邮件模板", icon: Mail },
-  { href: "/console/settings", label: "系统配置", icon: Settings },
+/** 后台菜单按「看什么 → 管什么 → 配什么」分三组，组内按使用频率排 */
+const NAV_GROUPS: { title: string; items: { href: string; label: string; icon: typeof Users }[] }[] = [
+  {
+    title: "概览",
+    items: [{ href: "/console", label: "仪表盘", icon: LayoutDashboard }],
+  },
+  {
+    title: "业务管理",
+    items: [
+      { href: "/console/positions", label: "岗位管理", icon: Briefcase },
+      { href: "/console/companies", label: "招录主体", icon: Building2 },
+      { href: "/console/users", label: "用户管理", icon: Users },
+      { href: "/console/roles", label: "角色管理", icon: ShieldHalf },
+    ],
+  },
+  {
+    title: "运营配置",
+    items: [
+      { href: "/console/dict", label: "字典管理", icon: BookMarked },
+      { href: "/console/regions", label: "城市管理", icon: MapPin },
+    ],
+  },
+  {
+    title: "系统",
+    items: [
+      { href: "/console/pay-channels", label: "支付配置", icon: CreditCard },
+      { href: "/console/sms-logs", label: "短信记录", icon: BellRing },
+      { href: "/console/sms-blacklist", label: "短信黑名单", icon: BellRing },
+      { href: "/console/mail-templates", label: "邮件模板", icon: Mail },
+      { href: "/console/settings", label: "系统配置", icon: Settings },
+    ],
+  },
 ];
 
 const ROW =
@@ -57,12 +81,23 @@ export default function ConsoleSidebar() {
         <span className="text-sm font-semibold tracking-tight text-white">Lynvora 后台</span>
       </Link>
 
-      <nav className="flex flex-col gap-1">
-        {NAV.map((item) => (
-          <Link key={item.href} href={item.href} className={`${ROW} ${rowClass(pathname === item.href)}`}>
-            <item.icon size={16} />
-            {item.label}
-          </Link>
+      <nav className="flex flex-col gap-3">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.title} className="flex flex-col gap-1">
+            <div className="px-3 pt-1 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+              {group.title}
+            </div>
+            {group.items.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`${ROW} ${rowClass(pathname === item.href)}`}
+              >
+                <item.icon size={16} />
+                {item.label}
+              </Link>
+            ))}
+          </div>
         ))}
       </nav>
 

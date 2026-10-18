@@ -25,7 +25,20 @@ export type Membership = {
   endTime: string;
   /** 服务端按“状态 + 是否到期”算好的结果，前端不重复判断时钟 */
   active: boolean;
+  /** 用户开通时选的「到期自动续订」：到期前系统备好续费订单并通知 */
+  autoRenew: boolean;
 };
+
+/** 可用支付渠道（后台开关决定展示几个） */
+export type PayChannel = {
+  channel: "alipay" | "wechat";
+  label: string;
+  hint: string;
+  enabled: boolean;
+};
+
+/** 支付场景：pc 电脑网站支付 / wap 手机网站支付 */
+export type OrderScene = "pc" | "wap";
 
 export type CreditKind = "welcome" | "purchase" | "consume";
 
@@ -43,6 +56,13 @@ export type CreditEntry = {
 export type AgentCredit = {
   balance: number;
   ledger: CreditEntry[];
+  /**
+   * 新人赠送的当前配置（后台可控）。
+   *
+   * <p>enabled=false 时前端不展示赠送说明——别把「注册即送 200」写在界面上，
+   * 运营在后厨关掉赠送就该全网一起消失。
+   */
+  welcome: { enabled: boolean; amount: number };
 };
 
 /** 1 元 = 100 Credits（10 元 = 1000），与后端 AgentCreditServiceImpl 同源，只用于界面实时换算 */
