@@ -92,6 +92,8 @@ interface Bubble {
   key: string;
   role: "user" | "assistant";
   text: string;
+  /** 操作回执（确认/取消后自动发出的系统式消息），渲染成居中弱化样式 */
+  notice?: boolean;
   /** 思考链：模型吐正文之前先吐这段，折叠展示 */
   reasoning?: string;
   /** 检索步骤：理解问题 → 查岗位库 → 联网 → 组织回答 */
@@ -346,15 +348,22 @@ export default function ChatPanel() {
   }, []);
 
   const handleSubmit = useCallback(
-    (text: string) => {
+    (text: string, options?: { notice?: boolean; skipRetrieval?: boolean }) => {
       const trimmed = text.trim();
       if (!trimmed || loading || !loggedIn) return;
-      senderRef.current?.clear?.();
+      if (!options?.notice) {
+        senderRef.current?.clear?.();
+      }
       setError("");
       const assistantKey = `a-${nextKey.current++}`;
       setMessages((prev) => [
         ...prev,
-        { key: `u-${nextKey.current++}`, role: "user", text: trimmed },
+        {
+          key: `u-${nextKey.current++}`,
+          role: "user",
+          text: trimmed,
+          notice: options?.notice === true,
+        },
         { key: assistantKey, role: "assistant", text: "", streaming: true },
       ]);
       setStatus("streaming");
@@ -367,7 +376,8 @@ export default function ChatPanel() {
             content: trimmed,
             conversationId: activeId,
             modelId: modelKey,
-            webSearch,
+            // 回执回合不做检索：它不是查询，只会检索出「actionid」这种噪声
+            webSearch: options?.skipRetrieval ? false : webSearch,
             effort: EFFORT_VALUES[effort] ?? "medium",
             signal: controller.signal,
             onDelta: (chunk) =>
@@ -377,14 +387,17 @@ export default function ChatPanel() {
                 ...last,
                 reasoning: (last.reasoning ?? "") + chunk,
               })),
-            onStep: (step) =>
+            // 回执回合不展示检索步骤：那两步（理解问题/组织回答）对确认操作没有信息量
+            onStep: (step) => {
+              if (options?.skipRetrieval) return;
               patchLast((last) => {
                 const steps = [...(last.steps ?? [])];
                 const index = steps.findIndex((item) => item.key === step.key);
                 if (index >= 0) steps[index] = step;
                 else steps.push(step);
                 return { ...last, steps };
-              }),
+              });
+            },
             onSources: (sources) =>
               patchLast((last) => ({ ...last, sources })),
             onUi: (payload) =>
@@ -644,7 +657,7 @@ export default function ChatPanel() {
           typing.current.energy = Math.min(1.6, typing.current.energy + 0.22);
           typing.current.strokes = Math.min(4, typing.current.strokes + 1);
         }}
-        onSubmit={handleSubmit}
+        onSubmit={(text) => handleSubmit(text)}
         onCancel={handleCancel}
         footer={(actionNode) => (
           <Flex justify="space-between" align="center" wrap gap={8}>
@@ -798,12 +811,24 @@ export default function ChatPanel() {
         if (!actionId) return;
         void (async () => {
           try {
+            // 确认/取消本身只是一次 HTTP 调用，模型的回合早已结束；
+            // 把结果作为回执发回会话，模型才有机会接着说（否则卡片之后就冷场了）。
             if (payload.name === "confirm_action") {
               await applyAgentAction(actionId);
               settleSurface(payload.surfaceId, "已写入 ✅");
+              handleSubmit(
+                `[操作回执]（actionId=${actionId}）用户已确认执行上面卡片里的操作，内容已写入。` +
+                  "请用一两句话告知结果，并结合刚更新的资料继续刚才的话题；不要再次调用工具重复写入。",
+                { notice: true, skipRetrieval: true },
+              );
             } else {
               await rejectAgentAction(actionId);
               settleSurface(payload.surfaceId, "已取消");
+              handleSubmit(
+                `[操作回执]（actionId=${actionId}）用户取消了上面卡片里的操作，没有做任何修改。` +
+                  "请简短确认已取消，并问一下是否需要调整内容后再试。",
+                { notice: true, skipRetrieval: true },
+              );
             }
           } catch (cause) {
             setError(cause instanceof Error ? cause.message : "操作失败，请重试");
@@ -890,14 +915,23 @@ export default function ChatPanel() {
     () =>
       messages.map((message) =>
         message.role === "user"
-          ? {
-              key: message.key,
-              role: "user",
-              placement: "end",
-              variant: "filled",
-              className: "chat-bubble-user",
-              content: message.text,
-            }
+          ? message.notice
+            ? {
+                key: message.key,
+                role: "user",
+                placement: "end",
+                variant: "borderless",
+                className: "chat-bubble-notice",
+                content: message.text,
+              }
+            : {
+                key: message.key,
+                role: "user",
+                placement: "end",
+                variant: "filled",
+                className: "chat-bubble-user",
+                content: message.text,
+              }
           : {
               key: message.key,
               role: "ai",

@@ -590,3 +590,16 @@ body {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* 操作回执：确认/取消后自动发给模型的系统式消息，弱化展示 */
+.chat-bubble-notice .ant-bubble-content {
+  max-width: 92%;
+  padding: 4px 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+  border-radius: 12px;
+  background: transparent;
+  color: #8b8b94;
+  font-size: 11.5px;
+  line-height: 1.6;
+  opacity: 0.9;
+}
