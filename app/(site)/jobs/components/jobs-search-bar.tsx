@@ -8,8 +8,11 @@ const DEBOUNCE_MS = 250;
 // 批次维度已经挪进筛选面板（届 + 招聘季两列），这里只留搜索框。
 export default function JobsSearchBar({
   onKeyword,
+  trailing,
 }: {
   onKeyword: (value: string) => void;
+  /** 尾部挂件：手机上放「筛选」入口 */
+  trailing?: React.ReactNode;
 }) {
   const [keyword, setKeyword] = useState("");
   const commit = useRef(onKeyword);
@@ -43,9 +46,15 @@ export default function JobsSearchBar({
         onChange={(event) => setKeyword(event.target.value)}
         onPressEnter={submitNow}
       />
-      <Button type="primary" className="shrink-0" onClick={submitNow}>
-        搜索职位
+      <Button
+        type="primary"
+        className="shrink-0"
+        icon={<Search size={15} className="sm:hidden" />}
+        onClick={submitNow}
+      >
+        <span className="max-sm:hidden">搜索职位</span>
       </Button>
+      {trailing}
     </div>
   );
 }

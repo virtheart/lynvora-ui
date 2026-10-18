@@ -654,16 +654,14 @@ export default function ChatPanel() {
                 value={webSearch}
                 icon={<OpenAIOutlined />}
                 checkedChildren={
-                  <div>
-                    <span className="max-sm:hidden">联网搜索:</span>
-                    <span style={SWITCH_TEXT_STYLE}>开启</span>
-                  </div>
+                  <span className="max-sm:hidden">
+                    联网搜索:<span style={SWITCH_TEXT_STYLE}>开启</span>
+                  </span>
                 }
                 unCheckedChildren={
-                  <div>
-                    <span className="max-sm:hidden">联网搜索:</span>
-                    <span style={SWITCH_TEXT_STYLE}>关闭</span>
-                  </div>
+                  <span className="max-sm:hidden">
+                    联网搜索:<span style={SWITCH_TEXT_STYLE}>关闭</span>
+                  </span>
                 }
                 onChange={(checked: boolean) => setWebSearch(checked)}
               />
@@ -675,7 +673,7 @@ export default function ChatPanel() {
                 }}
               >
                 <Switch value={false} icon={<RobotOutlined />}>
-                  <span className="inline-block max-w-[7.5rem] truncate align-bottom">
+                  <span className="inline-block max-w-[7.5rem] truncate align-bottom max-sm:hidden">
                     {activeModel?.displayName ?? "选择模型"}
                   </span>
                 </Switch>
@@ -746,13 +744,15 @@ export default function ChatPanel() {
                   </div>
                 }
               >
-                <Switch value={false} icon={<BulbOutlined />}>
+                <Switch
+                  value={false}
+                  icon={
+                    <BulbOutlined style={maxed ? { color: SPARK_COLOR } : undefined} />
+                  }
+                >
                   <span
-                    style={
-                      effort === EFFORTS[EFFORTS.length - 1]
-                        ? { color: SPARK_COLOR }
-                        : undefined
-                    }
+                    className="max-sm:hidden"
+                    style={maxed ? { color: SPARK_COLOR } : undefined}
                   >
                     {effort}
                   </span>

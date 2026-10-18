@@ -49,9 +49,9 @@ export default function JobsToolbar({
   onViewChange: (next: JobsView) => void;
 }) {
   return (
-    <Panel className="flex flex-col gap-2 px-3 py-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+    <Panel className="flex items-center justify-between gap-2 px-3 py-2 sm:gap-3">
       <Select
-        className="w-full sm:w-44"
+        className="w-[8.5rem] sm:w-44"
         variant="borderless"
         suffixIcon={null}
         value={sort}
@@ -65,7 +65,7 @@ export default function JobsToolbar({
         options={SORTS.map(({ value, label }) => ({ value, label }))}
       />
 
-      <div className="flex items-center justify-between gap-4 sm:justify-end">
+      <div className="flex items-center gap-3 sm:gap-4">
         <label className="flex items-center gap-2 text-xs text-zinc-400">
           <Switch size="small" checked={hideClosed} onChange={onHideClosedChange} />
           不看已截止

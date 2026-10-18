@@ -5,22 +5,23 @@ export type StatCell = { value: number; label: string };
 // 页头右侧那组数字格：Jobs、通知都用它，别各写一份带分割线的 Panel
 export default function StatCells({ cells }: { cells: StatCell[] }) {
   return (
-    <Panel className="relative px-5 py-3">
+    // 手机上一行搞定：数字与标签并排、去掉分割线，省掉近 50px 纵向空间
+    <Panel className="relative px-3 py-2 sm:px-5 sm:py-3">
       <span
         aria-hidden
-        className="absolute top-3 left-3 h-1.5 w-1.5 rounded-full bg-accent"
+        className="absolute top-2.5 left-3 h-1.5 w-1.5 rounded-full bg-accent sm:top-3"
       />
-      <div className="flex items-center gap-4">
+      <div className="flex items-center justify-between gap-3 pl-4 sm:justify-start sm:gap-4 sm:pl-1">
         {cells.map((cell, index) => (
-          <div key={cell.label} className="flex items-center gap-4">
+          <div key={cell.label} className="flex items-center gap-3">
             {index > 0 && (
-              <span aria-hidden className="h-8 w-px shrink-0 bg-white/10" />
+              <span aria-hidden className="hidden h-8 w-px shrink-0 bg-white/10 sm:block" />
             )}
-            <div className="px-1 text-center">
-              <p className="text-xl leading-6 font-semibold tabular-nums text-white">
+            <div className="flex items-baseline gap-1.5 sm:block sm:px-1 sm:text-center">
+              <p className="text-base leading-5 font-semibold tabular-nums text-white sm:text-xl sm:leading-6">
                 {cell.value.toLocaleString("en-US")}
               </p>
-              <p className="mt-1 text-[11px] whitespace-nowrap text-zinc-500">
+              <p className="text-[10px] whitespace-nowrap text-zinc-500 sm:mt-1 sm:text-[11px]">
                 {cell.label}
               </p>
             </div>
