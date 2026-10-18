@@ -39,7 +39,7 @@ export default function JobsView() {
     <FadeContent blur duration={800} className="h-full">
       <AntdDark>
         <div className="h-full overflow-y-auto rounded-2xl">
-          <div className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-4 p-4 lg:p-6">
             <JobsHeader stats={stats} applied={applied} />
 
             <Panel className="p-3">

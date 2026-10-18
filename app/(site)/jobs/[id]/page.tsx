@@ -57,7 +57,7 @@ export default function JobDetailPage() {
   return (
     <AntdDark>
       <div className="h-full overflow-y-auto rounded-2xl">
-        <div className="flex flex-col gap-4 p-6">
+        <div className="flex flex-col gap-4 p-4 lg:p-6">
           <BackLink />
           {state.status === "loading" && <Loading />}
           {state.status === "ready" && <JobDetail job={state.job} />}

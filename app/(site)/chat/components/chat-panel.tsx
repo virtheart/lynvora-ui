@@ -647,7 +647,7 @@ export default function ChatPanel() {
         onSubmit={handleSubmit}
         onCancel={handleCancel}
         footer={(actionNode) => (
-          <Flex justify="space-between" align="center">
+          <Flex justify="space-between" align="center" wrap gap={8}>
             <Flex gap="small" align="center">
               <Button style={ICON_STYLE} type="text" icon={<PaperClipOutlined />} />
               <Switch
@@ -655,12 +655,14 @@ export default function ChatPanel() {
                 icon={<OpenAIOutlined />}
                 checkedChildren={
                   <div>
-                    联网搜索:<span style={SWITCH_TEXT_STYLE}>开启</span>
+                    <span className="max-sm:hidden">联网搜索:</span>
+                    <span style={SWITCH_TEXT_STYLE}>开启</span>
                   </div>
                 }
                 unCheckedChildren={
                   <div>
-                    联网搜索:<span style={SWITCH_TEXT_STYLE}>关闭</span>
+                    <span className="max-sm:hidden">联网搜索:</span>
+                    <span style={SWITCH_TEXT_STYLE}>关闭</span>
                   </div>
                 }
                 onChange={(checked: boolean) => setWebSearch(checked)}
@@ -673,7 +675,9 @@ export default function ChatPanel() {
                 }}
               >
                 <Switch value={false} icon={<RobotOutlined />}>
-                  {activeModel?.displayName ?? "选择模型"}
+                  <span className="inline-block max-w-[7.5rem] truncate align-bottom">
+                    {activeModel?.displayName ?? "选择模型"}
+                  </span>
                 </Switch>
               </Dropdown>
             </Flex>
@@ -966,7 +970,9 @@ export default function ChatPanel() {
     <AntdDark>
       <div
         className={`relative flex h-full ${
-          isEmpty ? "items-center justify-center p-6" : "flex-col"
+          isEmpty
+            ? "items-end justify-center p-4 pb-8 sm:items-center sm:p-6"
+            : "flex-col"
         }`}
         data-status={status}
       >
@@ -998,7 +1004,7 @@ export default function ChatPanel() {
         )}
 
         {!isEmpty && (
-          <div ref={scrollRef} className="chat-scroll flex-1 overflow-y-auto px-6 py-6">
+          <div ref={scrollRef} className="chat-scroll flex-1 overflow-y-auto px-4 py-4 sm:px-6 sm:py-6">
             <div className="mx-auto w-full max-w-3xl">
               <Bubble.List
                 autoScroll
@@ -1013,7 +1019,7 @@ export default function ChatPanel() {
           </div>
         )}
         <div
-          className={`w-full max-w-3xl shrink-0 ${isEmpty ? "" : "mx-auto px-6 pb-4"}`}
+          className={`w-full max-w-3xl shrink-0 ${isEmpty ? "" : "mx-auto px-4 pb-3 sm:px-6 sm:pb-4"}`}
         >
           {sender}
           {lastBalance !== null && (

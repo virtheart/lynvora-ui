@@ -15,7 +15,7 @@ export default function JobActions({
     <div
       className={
         size === "lg"
-          ? "flex flex-col items-end gap-2.5"
+          ? "flex flex-wrap items-center gap-2 sm:flex-col sm:items-end sm:gap-2.5"
           : "flex flex-wrap items-center gap-1.5"
       }
     >

@@ -71,11 +71,11 @@ export default function JobsFilterPanel({
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-1">
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-zinc-500">届</span>
+      <div className="grid grid-cols-2 gap-2 pt-1 sm:flex sm:flex-wrap sm:items-center sm:gap-x-6 sm:gap-y-2">
+        <label className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+          <span className="text-xs whitespace-nowrap text-zinc-500">届</span>
           <Select
-            className="w-28"
+            className="w-full sm:w-28"
             size="small"
             variant="filled"
             allowClear
@@ -84,12 +84,12 @@ export default function JobsFilterPanel({
             options={BATCH_YEARS.map((year) => ({ value: String(year), label: `${year} 届` }))}
             onChange={(batchYear) => onPatch({ batchYear: batchYear ?? "" })}
           />
-        </div>
+        </label>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-zinc-500">招聘季</span>
+        <label className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+          <span className="text-xs whitespace-nowrap text-zinc-500">招聘季</span>
           <Select
-            className="w-28"
+            className="w-full sm:w-28"
             size="small"
             variant="filled"
             allowClear
@@ -98,12 +98,12 @@ export default function JobsFilterPanel({
             options={BATCH_SEASONS.map((season) => ({ value: season, label: season }))}
             onChange={(batchSeason) => onPatch({ batchSeason: batchSeason ?? "" })}
           />
-        </div>
+        </label>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-zinc-500">学历</span>
+        <label className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+          <span className="text-xs whitespace-nowrap text-zinc-500">学历</span>
           <Select
-            className="w-44"
+            className="w-full sm:w-44"
             size="small"
             mode="multiple"
             variant="filled"
@@ -114,12 +114,12 @@ export default function JobsFilterPanel({
             options={EDUCATION_FLOORS.map((value) => ({ value, label: value }))}
             onChange={(education) => onPatch({ education })}
           />
-        </div>
+        </label>
 
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-zinc-500">性质</span>
+        <label className="flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
+          <span className="text-xs whitespace-nowrap text-zinc-500">性质</span>
           <Select
-            className="w-44"
+            className="w-full sm:w-44"
             size="small"
             mode="multiple"
             variant="filled"
@@ -130,7 +130,7 @@ export default function JobsFilterPanel({
             options={OWNERSHIPS.map((value) => ({ value, label: value }))}
             onChange={(ownership) => onPatch({ ownership })}
           />
-        </div>
+        </label>
       </div>
     </Panel>
   );

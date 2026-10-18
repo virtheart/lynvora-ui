@@ -3,6 +3,7 @@ import SiteAuthGuard from "./components/site-auth-guard";
 import ContentCard from "@/components/content-card";
 import GlassBackground from "@/components/GlassBackground";
 import Sidebar from "./components/sidebar";
+import MobileTabBar from "./components/mobile-tab-bar";
 
 export default function SiteLayout({
   children,
@@ -17,11 +18,14 @@ export default function SiteLayout({
     <Suspense fallback={null}>
       <SiteAuthGuard>
         <GlassBackground className="pointer-events-none fixed inset-0 -z-10" />
-        <div className="flex h-dvh gap-3 p-3">
+        {/* 移动端：整屏铺满（内容区自己带 16px 留白），底部留出标签栏与安全区；
+            桌面端：原来的 p-3 + 侧栏 + 卡片。 */}
+        <div className="flex h-dvh pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:gap-3 lg:p-3 lg:pb-3">
           <Sidebar />
           <main className="min-w-0 flex-1 overflow-y-auto">
             <ContentCard>{children}</ContentCard>
           </main>
+          <MobileTabBar />
         </div>
       </SiteAuthGuard>
     </Suspense>

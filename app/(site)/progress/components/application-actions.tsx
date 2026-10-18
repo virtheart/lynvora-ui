@@ -13,12 +13,14 @@ const ICON =
 export default function ApplicationActions({
   app,
   onRecord,
+  className = "",
 }: {
   app: Application;
   onRecord: (id: string) => void;
+  className?: string;
 }) {
   return (
-    <div className="flex shrink-0 items-center gap-1.5">
+    <div className={`flex shrink-0 items-center gap-1.5 ${className}`}>
       <button
         type="button"
         onClick={() => onRecord(app.id)}

@@ -32,7 +32,7 @@ export default function ProgressView() {
     <AntdDark>
       <FadeContent blur duration={800} className="h-full">
         <div className="h-full overflow-y-auto rounded-2xl">
-          <div className="flex flex-col gap-4 p-6">
+          <div className="flex flex-col gap-4 p-4 lg:p-6">
             <ProgressHeader funnel={funnel} counts={counts} />
 
             <ProgressTabs

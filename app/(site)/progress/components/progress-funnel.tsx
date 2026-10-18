@@ -46,11 +46,11 @@ export default function ProgressFunnel({
         aria-hidden
         className="absolute top-3 left-3 h-1.5 w-1.5 rounded-full bg-accent"
       />
-      <div className="flex items-center gap-3">
+      <div className="grid grid-cols-3 gap-x-2 gap-y-3 sm:flex sm:items-center sm:gap-3">
         {steps.map((step, index) => (
           <Fragment key={step.stage}>
             {index > 0 && (
-              <span aria-hidden className="h-9 w-px shrink-0 bg-white/10" />
+              <span aria-hidden className="hidden h-9 w-px shrink-0 bg-white/10 sm:block" />
             )}
             <Cell
               label={step.label}
@@ -59,7 +59,7 @@ export default function ProgressFunnel({
             />
           </Fragment>
         ))}
-        <span aria-hidden className="h-9 w-px shrink-0 bg-white/10" />
+        <span aria-hidden className="hidden h-9 w-px shrink-0 bg-white/10 sm:block" />
         <Cell label="终止" value={closed} share={null} tone="text-rose-200" />
       </div>
     </Panel>

@@ -3,6 +3,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import { Drawer } from "antd";
+import { Menu, X } from "lucide-react";
 import {
   BellRing,
   Bot,
@@ -64,6 +67,117 @@ function rowClass(active: boolean) {
   return active ? "bg-accent text-white" : "text-zinc-400 hover:bg-white/[0.06] hover:text-white";
 }
 
+// 导航列表抽出来：桌面侧栏与移动端抽屉渲染的是同一份菜单，不维护两套
+function NavList({ pathname, onNavigate }: { pathname: string; onNavigate?: () => void }) {
+  return (
+    <nav className="flex flex-col gap-3">
+      {NAV_GROUPS.map((group) => (
+        <div key={group.title} className="flex flex-col gap-1">
+          <div className="px-3 pt-1 text-[11px] font-medium tracking-wider text-zinc-500 uppercase">
+            {group.title}
+          </div>
+          {group.items.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={onNavigate}
+              style={{ color: pathname === item.href ? "#fff" : undefined }}
+              className={`${ROW} ${rowClass(pathname === item.href)}`}
+            >
+              <item.icon size={16} />
+              {item.label}
+            </Link>
+          ))}
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+/**
+ * 移动端后台入口：顶上一条窄栏（logo + 当前页 + 菜单按钮），点开是左侧抽屉。
+ * 后台有十来个页面，塞进底部标签栏必然要再套一层「更多」，不如一个抽屉直接列全。
+ */
+export function ConsoleMobileBar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const auth = useAuth();
+  const [open, setOpen] = useState(false);
+  const leave = async () => {
+    await signOut();
+    router.replace("/console/login");
+  };
+  const current = NAV_GROUPS.flatMap((group) => group.items)
+    .find((item) => pathname === item.href);
+
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2 backdrop-blur-xl lg:hidden">
+      <button
+        type="button"
+        aria-label="打开菜单"
+        onClick={() => setOpen(true)}
+        className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.06] text-zinc-200 active:bg-white/[0.12]"
+      >
+        <Menu size={18} />
+      </button>
+      <div className="min-w-0 flex-1">
+        <div className="text-[10px] tracking-[0.18em] text-zinc-500 uppercase">Lynvora 后台</div>
+        <div className="truncate text-sm font-medium text-white">{current?.label ?? "后台"}</div>
+      </div>
+      <Link
+        href="/dashboard"
+        className="rounded-lg px-2.5 py-1.5 text-[11px] text-zinc-400 active:bg-white/[0.06]"
+      >
+        返回前台
+      </Link>
+
+      <Drawer
+        open={open}
+        onClose={() => setOpen(false)}
+        placement="left"
+        width={272}
+        closable={false}
+        styles={{ body: { padding: 16 }, header: { display: "none" } }}
+      >
+        <div className="mb-3 flex items-center justify-between">
+          <Link href="/console" onClick={() => setOpen(false)} className="flex items-center gap-2.5">
+            <Image src="/logo.png" alt="Lynvora" width={24} height={24} />
+            <span className="text-sm font-semibold tracking-tight text-white">Lynvora 后台</span>
+          </Link>
+          <button
+            type="button"
+            aria-label="关闭菜单"
+            onClick={() => setOpen(false)}
+            className="rounded-lg p-2 text-zinc-400 active:bg-white/10"
+          >
+            <X size={16} />
+          </button>
+        </div>
+        <NavList pathname={pathname} onNavigate={() => setOpen(false)} />
+        <div className="mt-4 border-t border-white/[0.08] pt-3">
+          <div className="flex items-center gap-2.5 px-1">
+            <UserAvatar className="h-8 w-8" iconSize={16} />
+            <span className="min-w-0 flex-1 truncate text-xs text-zinc-300">
+              {auth?.user.nickname ?? "未登录"}
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setOpen(false);
+                void leave();
+              }}
+              className="flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] text-rose-300 active:bg-white/10"
+            >
+              <LogOut size={13} />
+              退出
+            </button>
+          </div>
+        </div>
+      </Drawer>
+    </div>
+  );
+}
+
 // 后台侧栏沿用前台的视觉语言（白块=当前项、zinc 层级、图标+文字），但不搬展开折叠那套动画：
 // 后台只有三项，收窄成图标栏不省什么，反而让"当前在哪"更难认
 export default function ConsoleSidebar() {
@@ -77,31 +191,13 @@ export default function ConsoleSidebar() {
   };
 
   return (
-    <aside className="flex w-56 shrink-0 flex-col gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3 backdrop-blur-xl">
+    <aside className="hidden w-56 shrink-0 flex-col gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3 backdrop-blur-xl lg:flex">
       <Link href="/console" className="flex items-center gap-2.5 px-1 py-2">
         <Image src="/logo.png" alt="Lynvora" width={24} height={24} priority />
         <span className="text-sm font-semibold tracking-tight text-white">Lynvora 后台</span>
       </Link>
 
-      <nav className="flex flex-col gap-3">
-        {NAV_GROUPS.map((group) => (
-          <div key={group.title} className="flex flex-col gap-1">
-            <div className="px-3 pt-1 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
-              {group.title}
-            </div>
-            {group.items.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`${ROW} ${rowClass(pathname === item.href)}`}
-              >
-                <item.icon size={16} />
-                {item.label}
-              </Link>
-            ))}
-          </div>
-        ))}
-      </nav>
+      <NavList pathname={pathname} />
 
       <div className="mt-auto border-t border-white/[0.06] pt-3">
         <div className="flex items-center gap-2.5 px-1">

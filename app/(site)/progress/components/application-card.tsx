@@ -29,7 +29,8 @@ function ApplicationCard({
 
   return (
     <Panel className="px-4 py-3.5">
-      <div className="flex items-start gap-3">
+      {/* 手机上把操作按钮挪到第二排：和公司/岗位挤一行时，信息列会被压成一条竖线 */}
+      <div className="flex flex-wrap items-start gap-2 sm:flex-nowrap sm:gap-3">
         <button
           type="button"
           aria-expanded={expanded}
@@ -52,11 +53,6 @@ function ApplicationCard({
           </span>
         </button>
 
-        <ApplicationActions
-          app={app}
-          onRecord={onRecord}
-        />
-
         <button
           type="button"
           aria-label={`${expanded ? "收起" : "展开"} ${stageLabel(stage)}时间线`}
@@ -71,6 +67,13 @@ function ApplicationCard({
             }`}
           />
         </button>
+
+        {/* 窄屏：整行换到下面（order-last + w-full），信息列才不会被按钮挤成竖排 */}
+        <ApplicationActions
+          app={app}
+          onRecord={onRecord}
+          className="order-last w-full justify-between pt-1 sm:order-none sm:w-auto sm:justify-end sm:pt-0"
+        />
       </div>
 
       {expanded && <ApplicationTimeline app={app} />}

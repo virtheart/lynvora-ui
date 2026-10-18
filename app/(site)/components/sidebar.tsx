@@ -212,18 +212,10 @@ export default function Sidebar() {
     resetNotifications();
   }, [user?.id]);
 
-  // 窄窗口先收起：240px 的侧栏在 800px 窗口里要吃掉三成宽度，
-  // 正文只剩一条缝（个人信息这类表单页会显得贴边）。只在挂载时判断一次，
-  // 之后用户手动展开不会被强行重置。
-  useEffect(() => {
-    if (window.innerWidth < 900) {
-      setExpanded(false);
-    }
-  }, []);
 
   return (
     <aside
-      className={`glass-surface rail-collapsible relative z-20 shrink-0 rounded-2xl transition-[width] duration-[260ms] ${EASE} ${
+      className={`glass-surface rail-collapsible relative z-20 hidden shrink-0 rounded-2xl transition-[width] duration-[260ms] lg:flex ${EASE} ${
         expanded ? "w-60" : "w-14"
       }`}
       onKeyDown={(event) => {

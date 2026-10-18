@@ -1,6 +1,6 @@
 export default function ContentCard({ children }: { children?: React.ReactNode }) {
   return (
-    <div className="chat-glow relative h-full w-full">
+    <div className="chat-glow relative h-full w-full overflow-hidden">
       <div className="chat-glow-halo" aria-hidden>
         <div className="chat-glow-sweep" />
       </div>

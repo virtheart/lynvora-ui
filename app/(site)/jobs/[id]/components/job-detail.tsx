@@ -80,9 +80,11 @@ export default function JobDetail({ job }: { job: Job }) {
           </div>
         </div>
 
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <JobActions job={job} size="lg" />
-          <RecordApplicationButton positionId={job.id} />
+        <div className="flex w-full flex-col items-start gap-2 sm:w-auto sm:shrink-0 sm:items-end">
+          <div className="flex flex-wrap items-center gap-2">
+            <JobActions job={job} size="lg" />
+            <RecordApplicationButton positionId={job.id} />
+          </div>
           <p className="text-[11px] tabular-nums text-zinc-500">
             {job.deadline ? `${formatDate(job.deadline)} 截止` : "截止时间见公告"}
           </p>

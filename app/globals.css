@@ -538,3 +538,55 @@ body {
 .a2ui-card .ant-btn-primary {
   box-shadow: none;
 }
+
+/* ===== 移动端：App 式外壳 ===== */
+/* 光效层是 300% 的旋转渐变，窄屏下会把页面撑出横向滚动 */
+html,
+body {
+  overflow-x: clip;
+}
+
+.sheet-panel {
+  animation: sheet-up 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (max-width: 1023px) {
+  /* 手机端隐藏滚动条：触屏用滚动惯性，留一条白杠反而像桌面窗口 */
+  * {
+    scrollbar-width: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* 手机上不要「卡片套卡片」：内容卡退成纯滚动容器，留白交给页面自己控制 */
+  .glass-surface--card {
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+
+  /* 表格横向滚动，不要撑破页面。
+     antd 的 <table class="ant-table"> 保留 table 布局（display:block 会毁掉它的列宽），
+     只让它外层滚；自绘表格则整张变成可滚动的块，列宽按内容走。 */
+  .ant-table-wrapper {
+    overflow-x: auto;
+  }
+
+  table:not(.ant-table) {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+}

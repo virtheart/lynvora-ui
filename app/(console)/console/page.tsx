@@ -31,7 +31,7 @@ export default function ConsoleDashboardPage() {
   }, []);
 
   return (
-    <div className="flex h-full flex-col gap-4 p-6">
+    <div className="flex h-full flex-col gap-4 p-4 lg:p-6">
       <div>
         <h1 className="text-lg font-semibold text-white">仪表盘</h1>
         <p className="mt-1 text-xs text-zinc-500">账号与角色的当前总量。</p>

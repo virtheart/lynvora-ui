@@ -94,7 +94,7 @@ export default function ProfilePage() {
 
   return (
     <AntdDark>
-    <div className="flex flex-col gap-4 p-4 sm:p-6">
+    <div className="flex flex-col gap-4 p-4 lg:p-6">
       <PageHeader
         eyebrow="Account / Profile"
         title="个人信息"
@@ -153,7 +153,7 @@ export default function ProfilePage() {
             />
           </Form.Item>
           <Form.Item label="毕业年份" name="graduationYear">
-            <InputNumber className="w-full" min={2000} max={2100} placeholder="2027" />
+            <InputNumber style={{ width: "100%" }} min={2000} max={2100} placeholder="2027" />
           </Form.Item>
           <Form.Item label="目标岗位" name="targetRole">
             <Input placeholder="产品经理 / 后端开发" />
@@ -201,10 +201,10 @@ export default function ProfilePage() {
                       />
                     </Form.Item>
                     <Form.Item label="入学年份" name={[field.name, "startYear"]}>
-                      <InputNumber className="w-full" min={2000} max={2100} />
+                      <InputNumber style={{ width: "100%" }} min={2000} max={2100} />
                     </Form.Item>
                     <Form.Item label="毕业年份" name={[field.name, "endYear"]}>
-                      <InputNumber className="w-full" min={2000} max={2100} />
+                      <InputNumber style={{ width: "100%" }} min={2000} max={2100} />
                     </Form.Item>
                   </div>
                 </div>
