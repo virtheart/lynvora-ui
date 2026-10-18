@@ -1,0 +1,48 @@
+import type { NextRequest } from "next/server";
+
+/**
+ * HITL 恢复回合的流式代理：确认/取消卡片后恢复挂起的回合，
+ * 模型的后续回答从这条 SSE 继续。压缩处理同 ../chat/route.ts。
+ */
+
+const BACKEND = process.env.API_PROXY_TARGET ?? "http://127.0.0.1:9999";
+
+export async function POST(request: NextRequest) {
+  const body = await request.text();
+  const authorization = request.headers.get("authorization");
+
+  const upstream = await fetch(`${BACKEND}/agent/chat/resume`, {
+    method: "POST",
+    headers: {
+      "Content-Type": request.headers.get("content-type") ?? "application/json",
+      ...(authorization ? { Authorization: authorization } : {}),
+      Accept: "text/event-stream",
+      // 关键：不要让上游压，也别让中间层改写分块
+      "Accept-Encoding": "identity",
+    },
+    body,
+    cache: "no-store",
+  });
+
+  const contentType = upstream.headers.get("content-type") ?? "";
+  if (!contentType.includes("text/event-stream")) {
+    // 校验失败（确认已过期等）走 JSON 信封，原样回给前端判读
+    return new Response(upstream.body, {
+      status: upstream.status,
+      headers: {
+        "Content-Type": contentType || "application/json",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
+  return new Response(upstream.body, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "Cache-Control": "no-cache, no-transform",
+      "X-Accel-Buffering": "no",
+      Connection: "keep-alive",
+    },
+  });
+}

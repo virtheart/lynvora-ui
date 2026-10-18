@@ -49,6 +49,7 @@ import {
   fetchAgentModels,
   fetchConversations,
   fetchMessages,
+  resumeChat,
   streamChat,
   type AgentConversation,
   type AgentModel,
@@ -57,7 +58,6 @@ import {
   type TurnResult,
 } from "@/lib/services/agent";
 import { useAuthReady } from "@/lib/services/auth";
-import { applyAgentAction, rejectAgentAction } from "@/lib/services/profile";
 import type { A2UICommand, ActionPayload } from "@/lib/a2ui/protocol";
 
 const Switch = Sender.Switch;
@@ -376,8 +376,7 @@ export default function ChatPanel() {
             content: trimmed,
             conversationId: activeId,
             modelId: modelKey,
-            // 回执回合不做检索：它不是查询，只会检索出「actionid」这种噪声
-            webSearch: options?.skipRetrieval ? false : webSearch,
+            webSearch,
             effort: EFFORT_VALUES[effort] ?? "medium",
             signal: controller.signal,
             onDelta: (chunk) =>
@@ -387,9 +386,7 @@ export default function ChatPanel() {
                 ...last,
                 reasoning: (last.reasoning ?? "") + chunk,
               })),
-            // 回执回合不展示检索步骤：那两步（理解问题/组织回答）对确认操作没有信息量
             onStep: (step) => {
-              if (options?.skipRetrieval) return;
               patchLast((last) => {
                 const steps = [...(last.steps ?? [])];
                 const index = steps.findIndex((item) => item.key === step.key);
@@ -803,37 +800,104 @@ export default function ChatPanel() {
     );
   }, []);
 
+  /**
+   * HITL 恢复回合：确认/取消卡片后，模型拿着确认结果在原处继续——
+   * 执行（或放弃）被 ASK 拦下的写工具，然后报结果、接续话题，都走这条 resume 流。
+   */
+  const resumeTurn = useCallback(
+    (suspendId: string, approved: boolean, surfaceId?: string) => {
+      if (loading || !loggedIn) return;
+      setError("");
+      const assistantKey = `a-${nextKey.current++}`;
+      setMessages((prev) => [
+        ...prev,
+        { key: assistantKey, role: "assistant", text: "", streaming: true },
+      ]);
+      setStatus("streaming");
+
+      const controller = new AbortController();
+      streamRef.current = controller;
+      void (async () => {
+        try {
+          const result: TurnResult = await resumeChat({
+            suspendId,
+            approved,
+            signal: controller.signal,
+            onDelta: (chunk) =>
+              patchLast((last) => ({ ...last, text: last.text + chunk })),
+            onReasoning: (chunk) =>
+              patchLast((last) => ({
+                ...last,
+                reasoning: (last.reasoning ?? "") + chunk,
+              })),
+            onStep: (step) => {
+              patchLast((last) => {
+                const steps = [...(last.steps ?? [])];
+                const index = steps.findIndex((item) => item.key === step.key);
+                if (index >= 0) steps[index] = step;
+                else steps.push(step);
+                return { ...last, steps };
+              });
+            },
+            onUi: (payload) =>
+              patchLast((last) => ({ ...last, ui: [...(last.ui ?? []), ...payload.commands] })),
+          });
+          patchLast((last) => ({
+            ...last,
+            key: result.messageId,
+            credits: result.credits,
+            modelCode: result.modelCode,
+            streaming: false,
+          }));
+          setLastBalance(result.balance);
+          if (!activeId) {
+            setActiveId(result.conversationId);
+            void reloadConversations();
+          }
+          setStatus("completed");
+          schedule(() => setStatus("idle"), 800);
+        } catch (cause) {
+          const message =
+            cause instanceof Error ? cause.message : "操作失败，请重试";
+          setError(message);
+          setStatus("error");
+          // 确认没真正生效就把卡片翻回可操作态，别让它挂着「执行中」骗人
+          if (surfaceId) {
+            settleSurface(surfaceId, message.includes("过期") ? "确认已过期，请重新描述" : "执行失败");
+          }
+          setMessages((prev) => {
+            const next = [...prev];
+            const last = next[next.length - 1];
+            if (last && last.role === "assistant" && !last.text && !last.reasoning) {
+              next.splice(next.length - 1, 1);
+            } else if (last && last.role === "assistant") {
+              next[next.length - 1] = { ...last, streaming: false };
+            }
+            return next;
+          });
+        } finally {
+          streamRef.current = null;
+        }
+      })();
+    },
+    [activeId, loading, loggedIn, patchLast, reloadConversations, schedule, settleSurface],
+  );
+
   const handleCardAction = useCallback(
     (payload: ActionPayload) => {
       const context = payload.context ?? {};
       if (payload.name === "confirm_action" || payload.name === "cancel_action") {
-        const actionId = context.actionId == null ? "" : String(context.actionId);
-        if (!actionId) return;
-        void (async () => {
-          try {
-            // 确认/取消本身只是一次 HTTP 调用，模型的回合早已结束；
-            // 把结果作为回执发回会话，模型才有机会接着说（否则卡片之后就冷场了）。
-            if (payload.name === "confirm_action") {
-              await applyAgentAction(actionId);
-              settleSurface(payload.surfaceId, "已写入 ✅");
-              handleSubmit(
-                `[操作回执]（actionId=${actionId}）用户已确认执行上面卡片里的操作，内容已写入。` +
-                  "请用一两句话告知结果，并结合刚更新的资料继续刚才的话题；不要再次调用工具重复写入。",
-                { notice: true, skipRetrieval: true },
-              );
-            } else {
-              await rejectAgentAction(actionId);
-              settleSurface(payload.surfaceId, "已取消");
-              handleSubmit(
-                `[操作回执]（actionId=${actionId}）用户取消了上面卡片里的操作，没有做任何修改。` +
-                  "请简短确认已取消，并问一下是否需要调整内容后再试。",
-                { notice: true, skipRetrieval: true },
-              );
-            }
-          } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "操作失败，请重试");
-          }
-        })();
+        const suspendId = context.actionId == null ? "" : String(context.actionId);
+        if (!suspendId) return;
+        const approved = payload.name === "confirm_action";
+        // AgentScope 权限 HITL：写工具被 ASK 拦下时回合是「暂停」不是「结束」。
+        // 确认/取消就是恢复那个挂起的回合——写工具的执行结果由服务端作为工具
+        // 结果回给模型，模型的后续回答在 resume 流里继续输出。
+        settleSurface(
+          payload.surfaceId,
+          approved ? "已确认，执行中…" : "已取消",
+        );
+        resumeTurn(suspendId, approved, payload.surfaceId);
         return;
       }
       if (payload.name === "ask") {
@@ -847,7 +911,7 @@ export default function ChatPanel() {
         if (typeof url === "string" && url) window.open(url, "_blank", "noopener");
       }
     },
-    [handleSubmit, settleSurface],
+    [handleSubmit, resumeTurn, settleSurface],
   );
 
   /** 助手气泡内容：思考链 → 检索步骤 → 正文 → 卡片 → 来源 */

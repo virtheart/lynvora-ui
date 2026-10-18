@@ -53,11 +53,7 @@ export function updateProfile(body: ProfileUpdate): Promise<UserProfile> {
   return api<UserProfile>("/profile", { method: "PUT", body: JSON.stringify(body) });
 }
 
-/** 确认执行 AI 提议的动作（个人信息修改 / 投递进展） */
-export function applyAgentAction(id: string): Promise<{ kind: string }> {
-  return api<{ kind: string }>(`/agent/actions/${id}/apply`, { method: "POST" });
-}
-
-export function rejectAgentAction(id: string): Promise<void> {
-  return api<void>(`/agent/actions/${id}/reject`, { method: "POST" });
-}
+/**
+ * AI 发起的写操作不在这里确认：它走 AgentScope 权限 HITL，会话里点确认卡片
+ * 后由 resumeChat（/api/agent/chat/resume）恢复挂起的回合，工具才真正执行。
+ */

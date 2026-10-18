@@ -132,6 +132,49 @@ export async function streamChat(options: {
     signal: options.signal,
   });
 
+  return consumeTurnStream(response, options);
+}
+
+/**
+ * 恢复一个等待确认的回合（AgentScope 权限 HITL）。
+ *
+ * <p>写工具被 ASK 拦下时回合是「暂停」而不是「结束」：确认卡片上的 suspendId
+ * 指向服务端挂起的那个 agent 实例。确认/取消后打这条接口，模型拿着
+ * ConfirmResult 在原处继续——执行写工具、报结果、接续话题，都在这条流里。
+ */
+export async function resumeChat(options: {
+  suspendId: string;
+  approved: boolean;
+  onDelta: (text: string) => void;
+  onReasoning?: (text: string) => void;
+  onStep?: (step: AgentStep) => void;
+  onUi?: (payload: A2UICommandPayload) => void;
+  signal?: AbortSignal;
+}): Promise<TurnResult> {
+  const response = await fetch(`/api/agent/chat/resume`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...authHeaders() },
+    body: JSON.stringify({
+      suspendId: options.suspendId,
+      approved: options.approved,
+    }),
+    signal: options.signal,
+  });
+
+  return consumeTurnStream(response, options);
+}
+
+/** SSE 裸流 → 事件回调。streamChat / resumeChat 共用同一套解析。 */
+async function consumeTurnStream(
+  response: Response,
+  options: {
+    onDelta: (text: string) => void;
+    onReasoning?: (text: string) => void;
+    onStep?: (step: AgentStep) => void;
+    onSources?: (sources: AgentSource[]) => void;
+    onUi?: (payload: A2UICommandPayload) => void;
+  },
+): Promise<TurnResult> {
   const contentType = response.headers.get("Content-Type") ?? "";
   if (!contentType.includes("text/event-stream")) {
     // 校验失败走 JSON 信封：HTTP 200 + body.code 或直接 4xx
