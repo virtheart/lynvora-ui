@@ -29,6 +29,7 @@ export default function UserAvatar({
 
   if (src && !broken) {
     return (
+      // eslint-disable-next-line @next/next/no-img-element -- 见文件头注释：签名 URL 域名是部署变量，小头像不值得 next/image
       <img
         src={src}
         alt=""

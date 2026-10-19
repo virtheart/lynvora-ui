@@ -27,9 +27,12 @@ export default function UserRolesDialog({
 }) {
   const [selected, setSelected] = useState<string[]>([]);
 
+  // 打开或保存后按当前持有角色回填勾选
   useEffect(() => {
     if (!user) return;
-    setSelected(roles.filter((role) => ownedCodes.includes(role.code)).map((role) => role.id));
+    void (async () => {
+      setSelected(roles.filter((role) => ownedCodes.includes(role.code)).map((role) => role.id));
+    })();
   }, [user, roles, ownedCodes]);
 
   const toggle = (roleId: string) => {

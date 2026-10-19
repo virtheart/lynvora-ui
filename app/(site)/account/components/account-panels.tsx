@@ -7,7 +7,6 @@ import {
   AtSign,
   Bell,
   ChevronRight,
-  CreditCard,
   KeyRound,
   LogIn,
   LogOut,
@@ -24,7 +23,6 @@ import MembershipBadge from "../../components/membership-badge";
 import {
   bindAccountEmail,
   bindAccountPhone,
-  bindAccountWechat,
   cancelAccountDeletion,
   changeAccountPassword,
   fetchAccountBindings,
@@ -455,7 +453,6 @@ export default function AccountPanels() {
       {dialog === "email-unbind" && bindings?.email && (
         <EmailCodeDialog
           title="解绑邮箱"
-          email={bindings.email}
           description={`将向 ${maskEmail(bindings.email)} 发送验证码，验证通过后解除绑定。解绑后请确保账号还保留其他登录方式。`}
           sendCode={sendUnbindEmailCode}
           submitLabel="验证并解绑"
@@ -495,7 +492,6 @@ export default function AccountPanels() {
       {dialog === "phone-unbind" && bindings?.phone && (
         <EmailCodeDialog
           title="解绑手机号"
-          email={maskPhone(bindings.phone)}
           description={`将向 ${maskPhone(bindings.phone)} 发送验证码，验证通过后解除绑定。`}
           sendCode={sendUnbindPhoneCode}
           submitLabel="验证并解绑"
@@ -714,7 +710,6 @@ function EmailBindDialog({ onClose, onDone }: { onClose: () => void; onDone: () 
 /** 解绑类验证弹窗的公共骨架：验证码发到绑定邮箱，验证通过执行 onSubmit */
 function EmailCodeDialog({
   title,
-  email,
   description,
   sendCode,
   submitLabel,
@@ -723,7 +718,6 @@ function EmailCodeDialog({
   onDone,
 }: {
   title: string;
-  email: string;
   description: string;
   sendCode: () => Promise<void>;
   submitLabel: string;
@@ -871,7 +865,7 @@ function WechatUnbindDialog({
           </label>
         )}
       </div>
-      <EmailCodeFields provider={provider} onClose={onClose} onDone={onDone} />
+      <EmailCodeFields provider={provider} onDone={onDone} />
     </Modal>
   );
 }
@@ -879,11 +873,9 @@ function WechatUnbindDialog({
 /** 解绑微信弹窗的验证码输入与提交（通道选择后渲染） */
 function EmailCodeFields({
   provider,
-  onClose,
   onDone,
 }: {
   provider: "email" | "phone";
-  onClose: () => void;
   onDone: () => void;
 }) {
   const [code, setCode] = useState("");

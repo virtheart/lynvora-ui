@@ -36,19 +36,18 @@ export default function JobDetailPage() {
   useEffect(() => {
     if (!id) return;
     let alive = true;
-    setState({ status: "loading" });
-
-    fetchJob(id)
-      .then((job) => {
+    void (async () => {
+      setState({ status: "loading" });
+      try {
+        const job = await fetchJob(id);
         if (alive) setState({ status: "ready", job });
-      })
-      .catch((cause: unknown) => {
+      } catch (cause: unknown) {
         if (!alive) return;
         const message = cause instanceof Error ? cause.message : "岗位加载失败";
         const code = cause instanceof ApiError ? cause.code : undefined;
         setState({ status: code === 403 ? "locked" : code === 404 ? "missing" : "error", message });
-      });
-
+      }
+    })();
     return () => {
       alive = false;
     };

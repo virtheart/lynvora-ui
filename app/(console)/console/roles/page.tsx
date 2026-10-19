@@ -29,7 +29,10 @@ export default function ConsoleRolesPage() {
   }, []);
 
   useEffect(() => {
-    void load();
+    // 异步入口：effect 体内直接调用会同步触发 setState，触发级联渲染。
+    void (async () => {
+      await load();
+    })();
   }, [load]);
 
   const submit = async (body: { code: string; name: string; remark?: string }) => {

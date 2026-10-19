@@ -38,6 +38,7 @@ import {
   Modal,
   Popover,
 } from "antd";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AntdDark from "@/components/antd-dark";
 import A2uiBox from "@/lib/a2ui/box";
@@ -63,7 +64,6 @@ const Switch = Sender.Switch;
 /** antd 菜单点击参数：会话条目的删除动作从这里拿 */
 type MenuClickInfo = Parameters<NonNullable<MenuProps["onClick"]>>[0];
 
-const ICON_STYLE = { fontSize: 16 };
 const SWITCH_TEXT_STYLE = {
   display: "inline-flex",
   width: 28,
@@ -153,7 +153,7 @@ const DARK_CODE_THEME = {
 };
 
 /** 代码块：交给 Ant Design X 的高亮组件，语言从 fence 的 info string 拿 */
-function MarkdownCode({ children, block, lang, className }: ComponentProps) {
+function MarkdownCode({ children, block, lang }: ComponentProps) {
   const code = typeof children === "string" ? children : String(children ?? "");
   if (!block) {
     return (
@@ -226,6 +226,7 @@ function groupOf(value: string | null): string {
  * 引用走 Sources、正文走 XMarkdown（含代码高亮），历史会话收在左上角弹窗。
  */
 export default function ChatPanel() {
+  const router = useRouter();
   const { ready, auth } = useAuthReady();
   const [messages, setMessages] = useState<Bubble[]>([]);
   const [status, setStatus] = useState<ChatStatus>("idle");
@@ -239,8 +240,6 @@ export default function ChatPanel() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [error, setError] = useState("");
   const [lastBalance, setLastBalance] = useState<number | null>(null);
-  /** 思考过程面板的展开态：默认跟随流式（思考中展开，答完可收起） */
-  const [thinkOpen, setThinkOpen] = useState<Record<string, boolean>>({});
   const senderRef = useRef<GetRef<typeof Sender>>(null);
   const streamRef = useRef<AbortController | null>(null);
   const nextKey = useRef(1);
@@ -270,13 +269,17 @@ export default function ChatPanel() {
   // 登录后拉模型清单与历史会话；模型缺省选 priority 最高（后端已排序）
   useEffect(() => {
     if (!ready || !loggedIn) return;
-    void reloadConversations().catch(() => {});
-    void fetchAgentModels()
-      .then((list) => {
+    void (async () => {
+      // 两个请求互不依赖，并行发出；任一失败都不影响另一个
+      const [, list] = await Promise.all([
+        reloadConversations().catch(() => {}),
+        fetchAgentModels().catch(() => null),
+      ]);
+      if (list) {
         setModels(list);
         setModelKey((prev) => prev ?? list[0]?.id ?? null);
-      })
-      .catch(() => {});
+      }
+    })();
   }, [ready, loggedIn, reloadConversations]);
 
   useEffect(() => {
@@ -911,7 +914,7 @@ export default function ChatPanel() {
   );
 
   /** 助手气泡内容：思考链 → 检索步骤 → 正文 → 卡片 → 来源 */
-  const renderAnswer = (message: Bubble) => (content: string) => {
+  const renderAnswer = useCallback((message: Bubble) => function AnswerContent(content: string) {
     const chains: ThoughtChainItemType[] = (message.steps ?? []).map((step) => ({
       key: step.key,
       title: step.title,
@@ -969,7 +972,7 @@ export default function ChatPanel() {
         ) : null}
       </div>
     );
-  };
+  }, [handleCardAction]);
 
   const bubbleItems: BubbleItemType[] = useMemo(
     () =>
@@ -1019,8 +1022,8 @@ export default function ChatPanel() {
                 ) : null,
             },
       ),
-    // renderAnswer 依赖 message 本身与思考面板展开态，任一变化都要重建
-    [messages, thinkOpen],
+    // renderAnswer 已用 useCallback 固定；messages 变化才需要重建气泡
+    [messages, renderAnswer],
   );
 
   const conversationItems: ConversationsProps["items"] = useMemo(
@@ -1088,7 +1091,7 @@ export default function ChatPanel() {
                 type="primary"
                 className="mt-4"
                 onClick={() => {
-                  window.location.href = "/login";
+                  router.push("/login");
                 }}
               >
                 去登录

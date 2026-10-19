@@ -54,7 +54,9 @@ export default function MobileTabBar() {
 
   // 切页就收起弹层：从「我的」里点了某一项，弹层还留在原地会很怪
   useEffect(() => {
-    setSheetOpen(false);
+    void (async () => {
+      setSheetOpen(false);
+    })();
   }, [pathname]);
 
   // 弹层打开时锁背景滚动，并允许 Esc 关闭

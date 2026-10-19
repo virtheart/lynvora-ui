@@ -21,22 +21,22 @@ export default function RecordApplicationButton({ positionId }: { positionId: st
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!ready || !auth) {
-      setRecorded(false);
-      return;
-    }
     let alive = true;
-    setChecking(true);
-    fetchApplicationBrief(positionId)
-      .then((brief) => {
+    void (async () => {
+      if (!ready || !auth) {
+        setRecorded(false);
+        return;
+      }
+      setChecking(true);
+      try {
+        const brief = await fetchApplicationBrief(positionId);
         if (alive) setRecorded(brief != null);
-      })
-      .catch(() => {
+      } catch {
         // 查不到就当没记过：真正的拦截在提交时，重复记录会返回 409
-      })
-      .finally(() => {
+      } finally {
         if (alive) setChecking(false);
-      });
+      }
+    })();
     return () => {
       alive = false;
     };

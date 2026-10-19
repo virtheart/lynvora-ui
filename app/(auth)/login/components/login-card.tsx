@@ -75,16 +75,17 @@ export default function LoginCard() {
 
   // 回跳带上 pending_ticket：扫码认不出账号，让用户选绑定还是注册
   useEffect(() => {
-    // 内嵌二维码时授权回调会落在 iframe 里：把带票据的地址顶回整页再走流程
-    if (window.self !== window.top
-      && new URLSearchParams(window.location.search).has("pending_ticket")) {
-      window.top?.location.assign(window.location.href);
-      return;
-    }
-    const ticket = takePendingIdentityTicket();
-    if (ticket) setPending({ kind: "identity", ticket });
-    fetchAuthMethods()
-      .then((m) => {
+    void (async () => {
+      // 内嵌二维码时授权回调会落在 iframe 里：把带票据的地址顶回整页再走流程
+      if (window.self !== window.top
+        && new URLSearchParams(window.location.search).has("pending_ticket")) {
+        window.top?.location.assign(window.location.href);
+        return;
+      }
+      const ticket = takePendingIdentityTicket();
+      if (ticket) setPending({ kind: "identity", ticket });
+      try {
+        const m = await fetchAuthMethods();
         setMethods(m);
         // 默认 tab 取第一个启用的方式
         if (m.wechat) setTab("wechat");
@@ -92,8 +93,10 @@ export default function LoginCard() {
         else if (m.emailCode) setTab("email");
         else if (m.phoneCode) setTab("phone");
         else if (m.password) setTab("password");
-      })
-      .catch(() => setMethods({ wechat: true, alipay: false, emailCode: true, phoneCode: false, password: false }));
+      } catch {
+        setMethods({ wechat: true, alipay: false, emailCode: true, phoneCode: false, password: false });
+      }
+    })();
   }, []);
 
   const tabs: { key: string; label: string }[] = [];
@@ -143,6 +146,8 @@ export default function LoginCard() {
           )}
           {tab === "password" && <PasswordLoginForm onError={setError} />}
         </div>
+
+        {error && <p className="mt-3 text-xs text-rose-300">{error}</p>}
 
         {pending && (
           <PendingChoiceDialog pending={pending} onClose={() => setPending(null)} />
@@ -492,12 +497,7 @@ function PendingChoiceDialog({ pending, onClose }: { pending: Pending; onClose: 
   const [error, setError] = useState("");
   const { left, start } = useCodeCountdown();
 
-  // bind 模式验证的是「现有账号的联系方式」，与待定渠道互补：
-  // 身份待定 → 验证邮箱或手机号；手机待定 → 验证邮箱；邮箱待定 → 直接登录（走不到绑定）
-  // identity 待定：验证邮箱或手机号均可（按输入内容识别）；phone 待定：只能验证邮箱；
-  // email 待定：bind 模式走不到（邮箱已存在会直接登录）
-  const bindChannel: "email" | "phone" | null =
-    pending.kind === "phone" ? "email" : pending.kind === "email" ? null : null;
+  // bind 模式下联系方式的通道按输入内容现场判断：含 @ 走邮箱，否则走短信
   const contactPlaceholder = "已有账号的邮箱" + (pending.kind === "identity" ? "或手机号" : "");
 
   const send = async () => {

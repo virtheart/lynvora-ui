@@ -41,10 +41,10 @@ export function useJobs() {
     // 登录态没读出来之前不查：否则会员会先闪一帧「只有 20 条」的匿名视图
     if (!ready) return;
     const id = (requestId.current += 1);
-    setLoading(true);
-
-    fetchJobs(filters, 1)
-      .then((result) => {
+    void (async () => {
+      setLoading(true);
+      try {
+        const result = await fetchJobs(filters, 1);
         if (id !== requestId.current) return;
         page.current = 1;
         setItems(result.items);
@@ -52,18 +52,17 @@ export function useJobs() {
         setAvailable(result.available);
         setLocked(result.locked);
         setError("");
-      })
-      .catch((cause: unknown) => {
+      } catch (cause: unknown) {
         if (id !== requestId.current) return;
         setItems([]);
         setTotal(0);
         setAvailable(0);
         setLocked(0);
         setError(cause instanceof Error ? cause.message : "岗位加载失败");
-      })
-      .finally(() => {
+      } finally {
         if (id === requestId.current) setLoading(false);
-      });
+      }
+    })();
   }, [filters, ready, entitlement]);
 
   const patch = useCallback((next: Partial<JobFilters>) => {

@@ -21,12 +21,14 @@ export default function RoleCreateDialog({
   const [name, setName] = useState("");
   const [remark, setRemark] = useState("");
 
+  // 每次打开都清空：上一次没提交的内容不该跟到下一次
   useEffect(() => {
-    if (open) {
+    if (!open) return;
+    void (async () => {
       setCode("");
       setName("");
       setRemark("");
-    }
+    })();
   }, [open]);
 
   return (

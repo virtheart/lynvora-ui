@@ -203,14 +203,15 @@ export default function Sidebar() {
   const user = useCurrentUser();
 
   // 通知在侧栏层级拉一次：铃铛、弹窗、通知页共用同一份 store。
-  // 退出（user 变空）时清掉，换号才不会看到上一个人的红点。
+  // 退出（userId 变空）时清掉，换号才不会看到上一个人的红点。
+  const userId = user?.id;
   useEffect(() => {
-    if (user) {
-      void loadNotifications(user.id);
+    if (userId) {
+      void loadNotifications(userId);
       return;
     }
     resetNotifications();
-  }, [user?.id]);
+  }, [userId]);
 
 
   return (

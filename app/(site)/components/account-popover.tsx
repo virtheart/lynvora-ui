@@ -20,12 +20,13 @@ export default function AccountPopover() {
   const { membership, credits } = useBilling();
 
   // 挂在侧栏上，全站每个页面都会实例化一次；store 自己有 loaded 判断，重复挂载也只打一次接口
+  const userId = auth?.user.id;
   useEffect(() => {
-    if (!auth) return;
-    void loadBilling(auth.user.id).catch(() => {
+    if (!userId) return;
+    void loadBilling(userId).catch(() => {
       // 401 由 http 层清登录态；网络抖动不该在弹窗里弹错误，下一次打开会自己重试
     });
-  }, [auth?.user.id]);
+  }, [userId]);
 
   const leave = () => {
     signOut();

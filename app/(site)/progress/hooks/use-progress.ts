@@ -40,21 +40,21 @@ export function useProgress() {
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    fetchApplications()
-      .then((data) => {
+    void (async () => {
+      setLoading(true);
+      try {
+        const data = await fetchApplications();
         if (!alive) return;
         setAll(data);
         setError("");
-      })
-      .catch((cause: unknown) => {
+      } catch (cause: unknown) {
         if (!alive) return;
         setAll([]);
         setError(cause instanceof Error ? cause.message : "进展加载失败");
-      })
-      .finally(() => {
+      } finally {
         if (alive) setLoading(false);
-      });
+      }
+    })();
     return () => {
       alive = false;
     };

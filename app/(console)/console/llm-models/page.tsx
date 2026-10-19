@@ -91,7 +91,10 @@ export default function LlmModelsPage() {
   }, [days, detailPage]);
 
   useEffect(() => {
-    void load(days);
+    // 异步入口：effect 体内直接调用会同步触发 setState，触发级联渲染。
+    void (async () => {
+      await load(days);
+    })();
   }, [load, days]);
 
   const save = async () => {

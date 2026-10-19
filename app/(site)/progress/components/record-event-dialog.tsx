@@ -37,11 +37,13 @@ export default function RecordEventDialog({
   // 每换一条记录都重置：上一次填的日期/备注不该跟到下一条上
   useEffect(() => {
     if (!app) return;
-    setStage(nextStageOf(app));
-    setStep(undefined);
-    setAt(todayDate());
-    setNote("");
-    setError("");
+    void (async () => {
+      setStage(nextStageOf(app));
+      setStep(undefined);
+      setAt(todayDate());
+      setNote("");
+      setError("");
+    })();
   }, [app]);
 
   const submit = async () => {

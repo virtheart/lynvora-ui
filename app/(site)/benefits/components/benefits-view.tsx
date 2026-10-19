@@ -183,6 +183,9 @@ export default function BenefitsView() {
 
   const pollTimer = useRef<number | null>(null);
 
+  // 抽成标量：effect 只关心「是谁的账号」，登录态跳变时重新拉一次
+  const userId = user?.id;
+
   useEffect(() => {
     fetchPlans()
       .then(setPlans)
@@ -201,11 +204,11 @@ export default function BenefitsView() {
       .catch(() => {
         // 渠道读不到不阻塞页面：下单时后端会给出明确提示
       });
-    if (!user) return;
-    void reloadBilling(user.id).catch((cause: unknown) =>
+    if (!userId) return;
+    void reloadBilling(userId).catch((cause: unknown) =>
       setError(cause instanceof Error ? cause.message : "读不到会员与额度。"),
     );
-  }, [user?.id]);
+  }, [userId]);
 
   /** 下单成功后开始轮询；跨页支付（H5）用 sessionStorage 暂存订单号 */
   const startPolling = useCallback(
@@ -251,17 +254,19 @@ export default function BenefitsView() {
 
   // 从支付宝同步回跳：渠道会在 return_url 上附加 out_trade_no
   useEffect(() => {
-    const returned = new URLSearchParams(window.location.search).get("out_trade_no");
-    if (returned) {
-      startPolling(returned, "确认支付结果…");
-      window.history.replaceState(null, "", window.location.pathname);
-      return;
-    }
-    // 微信 H5 跳转离开过页面：回来后凭暂存的订单号恢复轮询
-    const pending = window.sessionStorage.getItem(PENDING_ORDER_KEY);
-    if (pending) {
-      startPolling(pending, "确认支付结果…（从微信返回后自动检查）");
-    }
+    void (async () => {
+      const returned = new URLSearchParams(window.location.search).get("out_trade_no");
+      if (returned) {
+        startPolling(returned, "确认支付结果…");
+        window.history.replaceState(null, "", window.location.pathname);
+        return;
+      }
+      // 微信 H5 跳转离开过页面：回来后凭暂存的订单号恢复轮询
+      const pending = window.sessionStorage.getItem(PENDING_ORDER_KEY);
+      if (pending) {
+        startPolling(pending, "确认支付结果…（从微信返回后自动检查）");
+      }
+    })();
   }, [startPolling]);
 
   useEffect(
