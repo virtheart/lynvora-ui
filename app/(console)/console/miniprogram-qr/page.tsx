@@ -7,36 +7,29 @@ import Panel from "@/components/panel";
 import {
   fetchAppEntry,
   removeMiniprogramQr,
-  updateAppEntry,
   uploadMiniprogramQr,
   type AppEntry,
   type MiniProgramPlatform,
 } from "@/lib/services/app";
 
-const INPUT =
-  "w-full rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1.5 text-sm text-white outline-none placeholder:text-zinc-600";
-
 /**
- * 小程序码管理：微信与抖音各一张上传位 + iOS 应用商店地址。
+ * 小程序码管理：微信与抖音各一张上传位。
  *
  * <p>码图不是这里生成的——微信/抖音的小程序码在各自开放平台后台下载，
  * 原样上传即可（只收图片）。上传即替换：旧图的对象会一并删掉，不积孤儿。
  *
  * <p>预览用的就是首页那条现签链接（1 天有效），看到的就是用户扫到的。
+ * iOS 应用商店地址不在这页——它在「App 版本」页，和安卓版本一起管 App 分发。
  */
 export default function ConsoleMiniprogramQrPage() {
   const [entry, setEntry] = useState<AppEntry | null>(null);
   const [busy, setBusy] = useState<MiniProgramPlatform | "">("");
   const [error, setError] = useState("");
-  const [iosUrl, setIosUrl] = useState("");
-  const [iosSaving, setIosSaving] = useState(false);
   const fileRefs = useRef<Partial<Record<MiniProgramPlatform, HTMLInputElement | null>>>({});
 
   const load = useCallback(async () => {
     try {
-      const data = await fetchAppEntry();
-      setEntry(data);
-      setIosUrl(data.iosStoreUrl ?? "");
+      setEntry(await fetchAppEntry());
       setError("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "读不到小程序码");
@@ -166,37 +159,6 @@ export default function ConsoleMiniprogramQrPage() {
           </Panel>
         ))}
       </div>
-
-      <Panel className="p-5">
-        <h2 className="text-sm font-medium text-white">iOS 应用商店地址</h2>
-        <p className="mt-1 text-[11px] leading-4 text-zinc-500">
-          iOS 不做版本管理：扫码落地页把 iPhone 用户导去应用商店。地址留空时，
-          落地页提示「审核中」。安卓版本在「App 版本」页管理。
-        </p>
-        <div className="mt-3 flex items-center gap-2">
-          <input
-            className={INPUT}
-            placeholder="https://apps.apple.com/cn/app/..."
-            value={iosUrl}
-            onChange={(e) => setIosUrl(e.target.value)}
-          />
-          <Button
-            type="primary"
-            loading={iosSaving}
-            onClick={() => {
-              setIosSaving(true);
-              updateAppEntry(iosUrl.trim())
-                .then(load)
-                .catch((cause: unknown) =>
-                  setError(cause instanceof Error ? cause.message : "保存失败"),
-                )
-                .finally(() => setIosSaving(false));
-            }}
-          >
-            保存
-          </Button>
-        </div>
-      </Panel>
     </div>
   );
 }

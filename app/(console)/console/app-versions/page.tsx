@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Modal, Popconfirm, Table } from "antd";
-import { Upload } from "lucide-react";
+import { Apple, Upload } from "lucide-react";
 import Panel from "@/components/panel";
 import {
+  fetchAppEntry,
   fetchAppVersions,
   removeAppVersion,
   setAppVersionEnabled,
+  updateAppEntry,
   uploadAppVersion,
   type AppVersionRow,
 } from "@/lib/services/app";
@@ -37,25 +39,30 @@ const formatSize = (bytes: number) =>
     : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
 /**
- * App 版本管理（安卓）：上传 APK、上线/下线、删除。
+ * App 版本管理：iOS 应用商店地址 + 安卓安装包版本。
  *
- * <p>单启用模型：同时只有一个启用版，下载落地页拿到的就是它。上传时勾选「启用」
+ * <p>iOS 不做版本管理——地址配一次，扫码落地页把 iPhone 用户导去商店；
+ * 安卓是单启用模型：同时只有一个启用版，下载落地页拿到的就是它。上传时勾选「启用」
  * 会自动顶掉旧版；历史版本全部保留——用户拿着旧包回来比对版本号时账还在。
  *
- * <p>iOS 不在这里管：应用商店链接在「小程序码」页配。
+ * <p>删除会连 APK 对象一起清掉。
  */
 export default function ConsoleAppVersionsPage() {
   const [rows, setRows] = useState<AppVersionRow[]>([]);
+  const [iosUrl, setIosUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  const [iosSaving, setIosSaving] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setRows(await fetchAppVersions());
+      const [versions, entry] = await Promise.all([fetchAppVersions(), fetchAppEntry()]);
+      setRows(versions);
+      setIosUrl(entry.iosStoreUrl ?? "");
       setError("");
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "读不到版本列表");
@@ -122,6 +129,18 @@ export default function ConsoleAppVersionsPage() {
     }
   };
 
+  const saveIosUrl = async () => {
+    setIosSaving(true);
+    try {
+      await updateAppEntry(iosUrl.trim());
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "保存失败");
+    } finally {
+      setIosSaving(false);
+    }
+  };
+
   const enabledCount = rows.filter((r) => r.status === 1).length;
 
   return (
@@ -129,11 +148,33 @@ export default function ConsoleAppVersionsPage() {
       <div>
         <h1 className="text-lg font-semibold text-white">App 版本管理</h1>
         <p className="mt-1 text-xs text-zinc-500">
-          安卓安装包版本。同时至多一个启用版（当前下载版），换版不删历史；删除会连 APK 对象一起清掉。
+          iOS 只配应用商店地址；安卓上传安装包，同时至多一个启用版（当前下载版），换版不删历史，
+          删除会连 APK 对象一起清掉。
         </p>
       </div>
 
       {error && <p className="text-xs text-rose-300">{error}</p>}
+
+      <Panel className="p-5">
+        <h2 className="flex items-center gap-2 text-sm font-medium text-white">
+          <Apple size={15} />
+          iOS 应用商店地址
+        </h2>
+        <p className="mt-1 text-[11px] leading-4 text-zinc-500">
+          iOS 不做版本管理：扫码落地页把 iPhone 用户导去应用商店。地址留空时，落地页提示「审核中」。
+        </p>
+        <div className="mt-3 flex items-center gap-2">
+          <input
+            className={INPUT}
+            placeholder="https://apps.apple.com/cn/app/..."
+            value={iosUrl}
+            onChange={(e) => setIosUrl(e.target.value)}
+          />
+          <Button type="primary" loading={iosSaving} onClick={() => void saveIosUrl()}>
+            保存
+          </Button>
+        </div>
+      </Panel>
 
       <Panel className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
