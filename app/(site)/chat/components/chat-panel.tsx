@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ApiOutlined,
   BulbOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
@@ -10,7 +9,6 @@ import {
   LinkOutlined,
   LoadingOutlined,
   OpenAIOutlined,
-  PaperClipOutlined,
   ProfileOutlined,
   QuestionCircleOutlined,
   RobotOutlined,
@@ -659,7 +657,6 @@ export default function ChatPanel() {
         footer={(actionNode) => (
           <Flex justify="space-between" align="center" wrap gap={8}>
             <Flex gap="small" align="center">
-              <Button style={ICON_STYLE} type="text" icon={<PaperClipOutlined />} />
               <Switch
                 value={webSearch}
                 icon={<OpenAIOutlined />}
@@ -768,7 +765,6 @@ export default function ChatPanel() {
                   </span>
                 </Switch>
               </Popover>
-              <Button type="text" style={ICON_STYLE} icon={<ApiOutlined />} />
               <Divider orientation="vertical" />
               {actionNode}
             </Flex>
