@@ -5,7 +5,7 @@ import QrCode from "./qr-code";
 import { fetchAppEntry, type AppEntry } from "@/lib/services/app";
 
 /**
- * 首页「扫码入口」模块，后台仪表盘也嵌同一块（compact 模式）。
+ * 首页「扫码入口」模块（compact 模式预留给内嵌场景，当前无人使用）。
  *
  * <p>三张码：微信小程序码与抖音小程序码是后台上传的图片（现签链接），
  * App 下载码前端生成——编码 /download 落地页地址，落地页再按 iOS / 安卓分流。
