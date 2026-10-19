@@ -8,10 +8,13 @@ import {
   deleteLlmModel,
   fetchLlmModels,
   fetchLlmUsage,
+  fetchLlmUsageDetail,
   updateLlmModel,
   type LlmModelRow,
   type LlmModelUpsert,
   type LlmUsage,
+  type LlmUsageDetail,
+  type LlmUsageDetailPage,
 } from "@/lib/services/llm-model";
 
 const INPUT =
@@ -47,6 +50,8 @@ const yuan = (value: number) =>
 export default function LlmModelsPage() {
   const [rows, setRows] = useState<LlmModelRow[]>([]);
   const [usage, setUsage] = useState<LlmUsage | null>(null);
+  const [detail, setDetail] = useState<LlmUsageDetailPage | null>(null);
+  const [detailPage, setDetailPage] = useState(1);
   const [days, setDays] = useState(30);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -71,6 +76,19 @@ export default function LlmModelsPage() {
     },
     [],
   );
+
+  // 明细单独拉：翻页只重查这一张表，不连带动汇总与模型配置
+  useEffect(() => {
+    let alive = true;
+    fetchLlmUsageDetail(days, detailPage)
+      .then((page) => {
+        if (alive) setDetail(page);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [days, detailPage]);
 
   useEffect(() => {
     void load(days);
@@ -185,19 +203,54 @@ export default function LlmModelsPage() {
               width: 70,
               render: (v: number) => (v === 1 ? "默认" : "关闭"),
             },
-            {
-              title: "成本价（入/出）",
-              width: 120,
-              render: (_: unknown, row: LlmModelRow) => `${row.inputPrice} / ${row.outputPrice}`,
+                      {
+            title: "输入成本（元/M）",
+            width: 120,
+            render: (_: unknown, row: LlmModelRow) => (
+              <span className="tabular-nums">{row.inputPrice}</span>
+            ),
+          },
+          {
+            title: "输出成本（元/M）",
+            width: 120,
+            render: (_: unknown, row: LlmModelRow) => (
+              <span className="tabular-nums">{row.outputPrice}</span>
+            ),
+          },
+          {
+            title: "输入售出（Credits/M）",
+            width: 130,
+            render: (_: unknown, row: LlmModelRow) =>
+              row.creditInput ? (
+                <span className="tabular-nums text-amber-200">{row.creditInput}</span>
+              ) : (
+                <span className="text-zinc-500">透传</span>
+              ),
+          },
+          {
+            title: "输出售出（Credits/M）",
+            width: 130,
+            render: (_: unknown, row: LlmModelRow) =>
+              row.creditOutput ? (
+                <span className="tabular-nums text-amber-200">{row.creditOutput}</span>
+              ) : (
+                <span className="text-zinc-500">透传</span>
+              ),
+          },
+          {
+            title: "倍率",
+            width: 80,
+            render: (_: unknown, row: LlmModelRow) => {
+              const cost = Number(row.inputPrice);
+              const sell = Number(row.creditInput);
+              if (!row.creditInput || !cost) return <span className="text-zinc-500">×1</span>;
+              return (
+                <span className="tabular-nums text-emerald-300">
+                  ×{(sell / cost).toFixed(1)}
+                </span>
+              );
             },
-            {
-              title: "售出价（入/出）",
-              width: 130,
-              render: (_: unknown, row: LlmModelRow) =>
-                row.creditInput && row.creditOutput
-                  ? <span className="text-amber-200">{row.creditInput} / {row.creditOutput}</span>
-                  : <span className="text-zinc-500">透传</span>,
-            },
+          },
             {
               title: "操作",
               width: 140,
@@ -236,8 +289,8 @@ export default function LlmModelsPage() {
               ),
             },
           ]}
-          scroll={{ x: 1240 }}
-        />
+        scroll={{ x: 1500 }}
+      />
       </Panel>
 
       <Panel className="p-5">
@@ -356,6 +409,127 @@ export default function LlmModelsPage() {
               />
             )}
           </>
+        )}
+      </Panel>
+
+      <Panel className="p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-medium text-white">调用明细</h2>
+            <p className="mt-1 text-[11px] text-zinc-500">
+              每次模型调用一行，带当时的售出价与成本快照——改倍率不会重算历史，
+              每一笔钱都能解释是怎么扣出来的。标「估」的行是快照上线前的历史记录
+            </p>
+          </div>
+          {detail && (
+            <span className="text-[11px] text-zinc-500">共 {detail.total} 次调用</span>
+          )}
+        </div>
+
+        {detail && (
+          <Table
+            className="mt-4"
+            rowKey="id"
+            loading={loading}
+            dataSource={detail.list}
+            pagination={{
+              current: detail.pageNum,
+              pageSize: detail.pageSize,
+              total: detail.total,
+              showSizeChanger: false,
+              onChange: (page) => setDetailPage(page),
+            }}
+            size="small"
+            columns={[
+              {
+                title: "时间",
+                dataIndex: "createTime",
+                width: 170,
+                render: (v: string) => (
+                  <span className="text-[11px] tabular-nums text-zinc-400">
+                    {new Date(v).toLocaleString("zh-CN", { hour12: false })}
+                  </span>
+                ),
+              },
+              {
+                title: "用户",
+                dataIndex: "nickname",
+                width: 110,
+                ellipsis: true,
+              },
+              {
+                title: "模型",
+                dataIndex: "modelCode",
+                width: 140,
+                render: (v: string | null) =>
+                  v ? <code className="text-[11px]">{v}</code> : <span className="text-zinc-500">未记录</span>,
+              },
+              {
+                title: "tokens（入/出）",
+                width: 160,
+                render: (_: unknown, row: LlmUsageDetail) => (
+                  <span className="tabular-nums">
+                    {row.inputTokens.toLocaleString("en-US")} /{" "}
+                    {row.outputTokens.toLocaleString("en-US")}
+                  </span>
+                ),
+              },
+              {
+                title: "售出价（Credits/M）",
+                width: 150,
+                render: (_: unknown, row: LlmUsageDetail) =>
+                  row.creditInput ? (
+                    <span className="text-[11px] tabular-nums text-amber-200">
+                      {row.creditInput} / {row.creditOutput}
+                    </span>
+                  ) : (
+                    <span className="text-[11px] text-zinc-500">透传</span>
+                  ),
+              },
+              {
+                title: "扣 Credits",
+                dataIndex: "credits",
+                width: 90,
+                render: (v: number) => <span className="tabular-nums">{v}</span>,
+              },
+              {
+                title: "成本",
+                dataIndex: "costYuan",
+                width: 100,
+                render: (v: number, row: LlmUsageDetail) => (
+                  <span className="tabular-nums text-zinc-400">
+                    {yuan(v)}
+                    {row.costEstimated && (
+                      <span className="ml-1 text-[10px] text-zinc-600">估</span>
+                    )}
+                  </span>
+                ),
+              },
+              {
+                title: "收入",
+                dataIndex: "revenueYuan",
+                width: 90,
+                render: (v: number) => <span className="tabular-nums">{yuan(v)}</span>,
+              },
+              {
+                title: "毛利",
+                dataIndex: "profitYuan",
+                width: 110,
+                render: (v: number, row: LlmUsageDetail) => (
+                  <span
+                    className={
+                      v > 0 ? "text-emerald-300" : v < 0 ? "text-rose-300" : "text-white"
+                    }
+                  >
+                    <span className="tabular-nums">{yuan(v)}</span>
+                    <span className="ml-1.5 text-[10px] text-zinc-500">
+                      {marginOf(v, row.revenueYuan)}
+                    </span>
+                  </span>
+                ),
+              },
+            ]}
+          />
         )}
       </Panel>
 

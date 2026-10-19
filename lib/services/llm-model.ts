@@ -52,6 +52,35 @@ export type LlmUsageModel = {
   costYuan: number;
   revenueYuan: number;
   profitYuan: number;
+  /** 成本是否为估算（快照上线前的历史行，按模型当前成本价折算） */
+  costEstimated: boolean;
+};
+
+export type LlmUsageDetail = {
+  id: string;
+  createTime: string;
+  userId: string;
+  nickname: string;
+  conversationId: string;
+  modelCode: string | null;
+  inputTokens: number;
+  outputTokens: number;
+  credits: number;
+  /** 扣费时的售出价快照（Credits/百万tokens） */
+  creditInput: number | null;
+  creditOutput: number | null;
+  costYuan: number;
+  revenueYuan: number;
+  profitYuan: number;
+  costEstimated: boolean;
+};
+
+export type LlmUsageDetailPage = {
+  list: LlmUsageDetail[];
+  total: number;
+  pageNum: number;
+  pageSize: number;
+  pages: number;
 };
 
 export type LlmUsage = {
@@ -98,6 +127,7 @@ export async function fetchLlmUsage(days = 30): Promise<LlmUsage> {
     costYuan: Number(m.costYuan),
     revenueYuan: Number(m.revenueYuan),
     profitYuan: Number(m.profitYuan),
+    costEstimated: m.costEstimated === true,
   }));
   return {
     days: Number(raw.days),
@@ -109,5 +139,40 @@ export async function fetchLlmUsage(days = 30): Promise<LlmUsage> {
     revenueYuan: Number(raw.revenueYuan),
     profitYuan: Number(raw.profitYuan),
     models,
+  };
+}
+
+/** 调用明细分页：每次模型调用一行，带计价快照 */
+export async function fetchLlmUsageDetail(
+  days: number,
+  pageNum = 1,
+  pageSize = 15,
+): Promise<LlmUsageDetailPage> {
+  const raw = await api<Record<string, unknown>>(
+    `/llm/usage/detail?days=${days}&pageNum=${pageNum}&pageSize=${pageSize}`,
+  );
+  const list = ((raw.list as Record<string, unknown>[]) ?? []).map((m) => ({
+    id: String(m.id),
+    createTime: String(m.createTime ?? ""),
+    userId: String(m.userId),
+    nickname: String(m.nickname ?? "—"),
+    conversationId: String(m.conversationId),
+    modelCode: m.modelCode == null ? null : String(m.modelCode),
+    inputTokens: Number(m.inputTokens),
+    outputTokens: Number(m.outputTokens),
+    credits: Number(m.credits),
+    creditInput: m.creditInput == null ? null : Number(m.creditInput),
+    creditOutput: m.creditOutput == null ? null : Number(m.creditOutput),
+    costYuan: Number(m.costYuan),
+    revenueYuan: Number(m.revenueYuan),
+    profitYuan: Number(m.profitYuan),
+    costEstimated: m.costEstimated === true,
+  }));
+  return {
+    list,
+    total: Number(raw.total),
+    pageNum: Number(raw.pageNum),
+    pageSize: Number(raw.pageSize),
+    pages: Number(raw.pages),
   };
 }
