@@ -100,11 +100,14 @@ export default function LlmModelsPage() {
   const save = async () => {
     if (!editing) return;
     try {
-      // 售出价留空字符串按未定价处理：空 = 跟随成本透传
+      // 售出价留空字符串按未定价处理：空 = 跟随成本透传。
+      // 先 String() 再 trim：历史数据可能是数字（BigDecimal 出参），直接 .trim() 会崩
+      const creditInput = String(editing.form.creditInput ?? "").trim();
+      const creditOutput = String(editing.form.creditOutput ?? "").trim();
       const form = {
         ...editing.form,
-        creditInput: editing.form.creditInput?.trim() ? editing.form.creditInput : null,
-        creditOutput: editing.form.creditOutput?.trim() ? editing.form.creditOutput : null,
+        creditInput: creditInput || null,
+        creditOutput: creditOutput || null,
       };
       if (editing.id) {
         await updateLlmModel(editing.id, form);
@@ -274,10 +277,11 @@ export default function LlmModelsPage() {
                           maxConcurrency: row.maxConcurrency,
                           status: row.status,
                           enableThinking: row.enableThinking,
-                          inputPrice: row.inputPrice,
-                          outputPrice: row.outputPrice,
-                          creditInput: row.creditInput ?? "",
-                          creditOutput: row.creditOutput ?? "",
+                          // String() 兜底：价格列即使漏了数字过来也别带进表单
+                          inputPrice: String(row.inputPrice ?? ""),
+                          outputPrice: String(row.outputPrice ?? ""),
+                          creditInput: String(row.creditInput ?? ""),
+                          creditOutput: String(row.creditOutput ?? ""),
                           remark: row.remark ?? "",
                         },
                       })

@@ -416,8 +416,14 @@ export default function ChatPanel() {
           setStatus("completed");
           schedule(() => setStatus("idle"), 800);
         } catch (cause) {
+          // TypeError = fetch 层就失败了（后端没起、代理挡了、断网）：
+          // 别把 "Failed to fetch" 原文怼给用户，也别和无信息的通用文案混在一起
           const message =
-            cause instanceof Error ? cause.message : "发送失败，请稍后再试";
+            cause instanceof TypeError
+              ? "连不上服务端，请检查网络或后端服务是否启动"
+              : cause instanceof Error
+                ? cause.message
+                : "发送失败，请稍后再试";
           if (!controller.signal.aborted) {
             setError(message);
             setStatus("error");

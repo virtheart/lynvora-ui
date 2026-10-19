@@ -177,14 +177,16 @@ async function consumeTurnStream(
 ): Promise<TurnResult> {
   const contentType = response.headers.get("Content-Type") ?? "";
   if (!contentType.includes("text/event-stream")) {
-    // 校验失败走 JSON 信封：HTTP 200 + body.code 或直接 4xx
+    // 校验失败走 JSON 信封：HTTP 200 + body.code 或直接 4xx。
+    // 读不到可解析的 msg 时把状态码也带上：一句无信息的「发送失败」
+    // 会把「后端没起 / 代理挡了 / 真崩了」全盖成同一个样，排障时从头查起。
     const body = await response.text();
-    let message = "发送失败，请稍后再试";
+    let message = `服务未返回流式响应（HTTP ${response.status}），请稍后再试`;
     try {
       const parsed = JSON.parse(body);
       if (parsed?.msg) message = parsed.msg;
     } catch {
-      // 非 JSON 响应体（网关错误页等），保留默认文案
+      // 非 JSON 响应体（网关错误页等），保留带状态码的默认文案
     }
     throw new ApiError(response.status, message);
   }

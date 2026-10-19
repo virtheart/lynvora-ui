@@ -95,8 +95,32 @@ export type LlmUsage = {
   models: LlmUsageModel[];
 };
 
-export function fetchLlmModels(): Promise<LlmModelRow[]> {
-  return api<LlmModelRow[]>("/llm/model");
+/**
+ * 模型列表。BigDecimal 价格列（inputPrice/outputPrice/creditInput/creditOutput）
+ * 在后端序列化成 JSON 数字，而表单按字符串用（Input 的 value、.trim() 都认字符串）——
+ * 这里统一归一化回字符串，别让数字漏进表单：曾经 `row.creditInput ?? ""`
+ * 保住了数字，保存时 `.trim()` 直接 TypeError（编辑模型永远存不下去）。
+ */
+export async function fetchLlmModels(): Promise<LlmModelRow[]> {
+  const raw = await api<Record<string, unknown>[]>("/llm/model");
+  return raw.map((m) => ({
+    id: String(m.id),
+    provider: String(m.provider ?? ""),
+    modelCode: String(m.modelCode ?? ""),
+    displayName: String(m.displayName ?? ""),
+    baseUrl: String(m.baseUrl ?? ""),
+    maskedKey: m.maskedKey == null ? null : String(m.maskedKey),
+    configured: m.configured === true,
+    priority: Number(m.priority),
+    maxConcurrency: Number(m.maxConcurrency),
+    status: Number(m.status),
+    enableThinking: Number(m.enableThinking),
+    inputPrice: m.inputPrice == null ? "" : String(m.inputPrice),
+    outputPrice: m.outputPrice == null ? "" : String(m.outputPrice),
+    creditInput: m.creditInput == null ? null : String(m.creditInput),
+    creditOutput: m.creditOutput == null ? null : String(m.creditOutput),
+    remark: m.remark == null ? null : String(m.remark),
+  }));
 }
 
 export function createLlmModel(payload: LlmModelUpsert): Promise<void> {
