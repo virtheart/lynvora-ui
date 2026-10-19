@@ -9,15 +9,17 @@
  * {@link setUnauthorizedHandler} 通知 auth 清理。依赖方向是 auth → http，单向，不成环。
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api";
-
 /**
- * 后端地址默认走同源相对路径 /api，由 next.config.ts 的 rewrites 代理到后端。
+ * 后端基址。默认同源相对路径 /api，由 next.config.ts 的 rewrites 代理到后端。
  *
  * <p>同源是刻意的：页面无论在 localhost、内网穿透域名还是生产域名下打开，接口都与页面
  * 同源——HTTPS 页面直接请求 http:// 后端会被浏览器当混合内容拦掉，跨域也要后端放行。
  * 确需直连另一个后端地址时才用 {@code NEXT_PUBLIC_API_BASE} 覆盖（构建期内联，换地址要重打镜像）。
+ *
+ * <p>导出给 SSE 这类不能用 {@link api} 封装的调用方复用：流式请求要自己拼 header 与解析事件，
+ * 但基址必须和普通请求一致，否则覆盖基址后只有流式接口还在打同源。
  */
+export const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "/api";
 
 /** 后端失败：HTTP 状态码 + 一句给人看的原因。调用方 catch 它，别再解析响应体 */
 export class ApiError extends Error {

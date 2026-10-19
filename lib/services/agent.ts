@@ -1,6 +1,6 @@
 "use client";
 
-import { api, ApiError, authHeaders } from "@/lib/http";
+import { api, ApiError, API_BASE, authHeaders } from "@/lib/http";
 import type { A2UICommandPayload } from "@/lib/a2ui/protocol";
 
 /**
@@ -119,7 +119,7 @@ export async function streamChat(options: {
   onUi?: (payload: A2UICommandPayload) => void;
   signal?: AbortSignal;
 }): Promise<TurnResult> {
-  const response = await fetch(`/api/agent/chat`, {
+  const response = await fetch(`${API_BASE}/agent/chat`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({
@@ -151,7 +151,7 @@ export async function resumeChat(options: {
   onUi?: (payload: A2UICommandPayload) => void;
   signal?: AbortSignal;
 }): Promise<TurnResult> {
-  const response = await fetch(`/api/agent/chat/resume`, {
+  const response = await fetch(`${API_BASE}/agent/chat/resume`, {
     method: "POST",
     headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify({

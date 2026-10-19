@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { api, setTokenProvider, setUnauthorizedHandler } from "@/lib/http";
+import { api, API_BASE, setTokenProvider, setUnauthorizedHandler } from "@/lib/http";
 import type { AccountUser, Auth, WechatQr } from "@/lib/types/account";
 
 export type { Auth };
@@ -358,7 +358,8 @@ export function fetchAlipayAvailable(): Promise<boolean> {
 /** 支付宝授权入口：浏览器整页跳过去，回来时走回调 302 */
 export function alipayAuthorizeUrl(returnTo?: string | null): string {
   const query = returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : "";
-  return `/api/auth/alipay/authorize${query}`;
+  // 与其它接口共用同一个基址：覆盖成独立域名时，整页跳转也要跟过去
+  return `${API_BASE}/auth/alipay/authorize${query}`;
 }
 
 /* ===== 个人中心：绑定管理 ===== */
