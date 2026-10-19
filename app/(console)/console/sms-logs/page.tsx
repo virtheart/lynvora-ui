@@ -57,7 +57,8 @@ export default function SmsLogsPage() {
   }, [load]);
 
   return (
-    <Panel className="p-5">
+    <div className="flex h-full flex-col gap-4 p-4 lg:p-6">
+      <Panel className="p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-medium text-white">短信发送记录</h2>
         <div className="flex items-center gap-2">
@@ -91,6 +92,7 @@ export default function SmsLogsPage() {
         ]}
         scroll={{ x: 800 }}
       />
-    </Panel>
+      </Panel>
+    </div>
   );
 }

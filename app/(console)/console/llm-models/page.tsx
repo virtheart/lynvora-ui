@@ -154,7 +154,7 @@ export default function LlmModelsPage() {
     revenue > 0 ? `${(profit / revenue * 100).toFixed(0)}%` : "—";
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex h-full flex-col gap-4 p-4 lg:p-6">
       <Panel className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>

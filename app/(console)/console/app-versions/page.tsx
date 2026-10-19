@@ -144,7 +144,7 @@ export default function ConsoleAppVersionsPage() {
   const enabledCount = rows.filter((r) => r.status === 1).length;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex h-full flex-col gap-4 p-4 lg:p-6">
       <div>
         <h1 className="text-lg font-semibold text-white">App 版本管理</h1>
         <p className="mt-1 text-xs text-zinc-500">

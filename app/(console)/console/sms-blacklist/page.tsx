@@ -73,7 +73,8 @@ export default function SmsBlacklistPage() {
   };
 
   return (
-    <Panel className="p-5">
+    <div className="flex h-full flex-col gap-4 p-4 lg:p-6">
+      <Panel className="p-5">
       <h2 className="text-sm font-medium text-white">短信黑名单</h2>
       <p className="mt-1 text-[11px] text-zinc-500">
         风控自动拉黑（auto）到期自动解封；用户申诉时可在这里手动解除。也可手动添加。
@@ -139,6 +140,7 @@ export default function SmsBlacklistPage() {
         ]}
         scroll={{ x: 760 }}
       />
-    </Panel>
+      </Panel>
+    </div>
   );
 }

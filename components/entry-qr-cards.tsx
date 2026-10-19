@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore, useState } from "react";
-import { ScanLine } from "lucide-react";
 import QrCode from "./qr-code";
-import QrScannerDialog from "./qr-scanner-dialog";
 import { fetchAppEntry, type AppEntry } from "@/lib/services/app";
 
 /**
@@ -12,10 +10,13 @@ import { fetchAppEntry, type AppEntry } from "@/lib/services/app";
  * <p>三张码：微信小程序码与抖音小程序码是后台上传的图片（现签链接），
  * App 下载码前端生成——编码 /download 落地页地址，落地页再按 iOS / 安卓分流。
  * 读不到后端时降级：App 码照常生成（它不依赖后端），小程序码显示占位。
+ *
+ * <p>没有「扫一扫」按钮：PC 大多没有可用摄像头，手机端用户自己就在手机上——
+ * 要扫码的那台设备不在这块屏幕前。手机访问首页时这整块由页面层隐藏，
+ * 换成一枚去 /download 的直链。
  */
 export default function EntryQrCards({ compact = false }: { compact?: boolean }) {
   const [entry, setEntry] = useState<AppEntry | null>(null);
-  const [scanOpen, setScanOpen] = useState(false);
 
   useEffect(() => {
     // 异步入口：effect 体内直接调用会同步触发 setState，触发级联渲染
@@ -103,22 +104,9 @@ export default function EntryQrCards({ compact = false }: { compact?: boolean })
         </div>
       </div>
 
-      <div className="flex items-center justify-center gap-3">
-        <button
-          type="button"
-          onClick={() => setScanOpen(true)}
-          className="flex items-center gap-1.5 rounded-full border border-white/25 px-4 py-2 text-xs text-white transition-colors hover:bg-white/10"
-        >
-          <ScanLine size={14} />
-          扫一扫
-        </button>
-        {!compact && (
-          <span className="text-[11px] text-zinc-500">也可用手机相机直接扫描上方二维码</span>
-        )}
-      </div>
-
-      {/* key 随开合变化：每次打开都是全新状态，关掉时的残留（报错/结果）不会留在下次 */}
-      <QrScannerDialog key={String(scanOpen)} open={scanOpen} onClose={() => setScanOpen(false)} />
+      {!compact && (
+        <p className="text-center text-[11px] text-zinc-500">用手机相机扫描上方二维码，或让身边的人帮你扫</p>
+      )}
     </div>
   );
 }
