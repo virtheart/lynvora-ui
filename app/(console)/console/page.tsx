@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import ConsoleStatCell from "./components/console-stat-cell";
 import StatusTag from "../components/status-tag";
+import EntryQrCards from "@/components/entry-qr-cards";
 import Panel from "@/components/panel";
 import type { RoleRow } from "@/lib/types/console";
 import { fetchRoles, fetchUsers } from "@/lib/services/console";
@@ -43,6 +45,26 @@ export default function ConsoleDashboardPage() {
         <ConsoleStatCell label="账号总数" value={userTotal} hint="含被禁用，不含已删除" />
         <ConsoleStatCell label="角色数" value={String(roles.length)} hint="内置 admin、user 加自建" />
       </div>
+
+      <Panel className="p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-sm font-medium text-white">扫码入口</h2>
+            <p className="mt-1 text-[11px] text-zinc-500">
+              首页「扫码使用 Lynvora」模块的同款内容，这里看的就是用户扫到的。
+            </p>
+          </div>
+          <Link
+            href="/console/miniprogram-qr"
+            className="text-[11px] text-zinc-500 transition-colors hover:text-zinc-300"
+          >
+            管理小程序码与 iOS 地址 →
+          </Link>
+        </div>
+        <div className="mt-4">
+          <EntryQrCards compact />
+        </div>
+      </Panel>
 
       <Panel className="p-5">
         <h2 className="text-sm font-medium text-white">角色清单</h2>

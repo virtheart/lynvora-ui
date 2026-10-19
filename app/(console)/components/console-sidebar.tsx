@@ -17,8 +17,10 @@ import {
   Mail,
   MapPin,
   CreditCard,
+  QrCode,
   Settings,
   ShieldHalf,
+  Smartphone,
   Users,
 } from "lucide-react";
 import UserAvatar from "@/app/(site)/components/user-avatar";
@@ -42,6 +44,8 @@ const NAV_GROUPS: { title: string; items: { href: string; label: string; icon: t
   {
     title: "运营配置",
     items: [
+      { href: "/console/miniprogram-qr", label: "小程序码", icon: QrCode },
+      { href: "/console/app-versions", label: "App 版本", icon: Smartphone },
       { href: "/console/dict", label: "字典管理", icon: BookMarked },
       { href: "/console/regions", label: "城市管理", icon: MapPin },
     ],

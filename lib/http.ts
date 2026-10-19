@@ -58,10 +58,12 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
  */
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const token = tokenProvider();
+  // FormData 让浏览器自己带 boundary 的 Content-Type，这里不能预设 JSON 头
+  const isFormData = init?.body instanceof FormData;
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
-      "Content-Type": "application/json",
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...(token ? { Authorization: token } : {}),
       ...(init?.headers ?? {}),
     },
