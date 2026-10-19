@@ -1,0 +1,44 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: lint & typecheck & build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: install
+        run: pnpm install --frozen-lockfile
+
+      # 三条对应 package.json 的 lint 与本地质量门：eslint（hooks 规则等）、
+      # tsc --noEmit（类型）、next build（含静态生成）。任一条红即流水线红。
+      - name: lint
+        run: pnpm lint
+
+      - name: typecheck
+        run: pnpm exec tsc --noEmit
+
+      - name: build
+        run: pnpm build
+        env:
+          # 构建期由 Next rewrites 写死代理目标；CI 产物不部署，给个合法占位即可
+          API_PROXY_TARGET: http://127.0.0.1:9999
