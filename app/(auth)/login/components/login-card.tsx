@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Mail, ScanLine, Smartphone } from "lucide-react";
 import AntdDark from "@/components/antd-dark";
 import QrPanel from "./qr-panel";
@@ -68,10 +69,12 @@ function useCodeCountdown() {
 }
 
 export default function LoginCard() {
+  // 授权回调失败（支付宝/微信）由后端 302 回 /login?loginError=…：原样作为初始错误展示
+  const searchParams = useSearchParams();
   const [tab, setTab] = useState<string>("wechat");
   const [methods, setMethods] = useState<AuthMethods | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(() => searchParams.get("loginError") ?? "");
 
   // 回跳带上 pending_ticket：扫码认不出账号，让用户选绑定还是注册
   useEffect(() => {
@@ -120,7 +123,11 @@ export default function LoginCard() {
               <button
                 key={item.key}
                 type="button"
-                onClick={() => setTab(item.key)}
+                onClick={() => {
+                  // 切走就把上一条登录方式的报错收掉，别挂在眼前
+                  setError("");
+                  setTab(item.key);
+                }}
                 className={`${TAB_STYLE} ${tab === item.key ? TAB_ACTIVE : TAB_IDLE}`}
               >
                 {item.label}
