@@ -222,7 +222,9 @@ export default function Sidebar() {
         if (event.key === "Escape" && expanded) setExpanded(false);
       }}
     >
-      <div className="flex h-full flex-col gap-1 py-3">
+      {/* aside 本身是横向 flex，内层必须显式 w-full 撑满：
+          否则按内容收缩成最宽一行的宽度，收起态的高亮药丸会悬空凸出到内容区 */}
+      <div className="flex h-full w-full flex-col gap-1 py-3">
         <RailRow
           expanded={expanded}
           label="Lynvora"
