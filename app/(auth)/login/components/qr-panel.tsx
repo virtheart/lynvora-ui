@@ -187,7 +187,7 @@ export default function QrPanel() {
 
       <p className="text-[11px] text-zinc-500">
         {phase.status !== "ready" || expired
-          ? "首次扫码自动创建账号，无需注册。"
+          ? "首次扫码可选择注册新账号或绑定已有账号。"
           : shown
             ? `${seconds} 秒内有效 · 扫码或在微信里确认`
             : "正在加载…"}

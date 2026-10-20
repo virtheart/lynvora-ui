@@ -38,7 +38,9 @@ export default function AuthGuard({
     if (!ready) return;
     if (!auth) {
       rememberReturnTo(pathname);
-      router.replace(loginPath);
+      // 新用户扫码回跳带的是 pending_ticket，选「绑定 / 注册」的弹窗在登录页：换 URL 时别把它丢掉
+      const pending = new URLSearchParams(window.location.search).get("pending_ticket");
+      router.replace(pending ? `${loginPath}?pending_ticket=${encodeURIComponent(pending)}` : loginPath);
       return;
     }
     if (requireAdmin && !admin) {
