@@ -16,8 +16,10 @@ import {
   LogOut,
   Mail,
   MapPin,
+  Megaphone,
   CreditCard,
   QrCode,
+  ReceiptText,
   Settings,
   ShieldHalf,
   Smartphone,
@@ -39,6 +41,13 @@ const NAV_GROUPS: { title: string; items: { href: string; label: string; icon: t
       { href: "/console/companies", label: "招录主体", icon: Building2 },
       { href: "/console/users", label: "用户管理", icon: Users },
       { href: "/console/roles", label: "角色管理", icon: ShieldHalf },
+    ],
+  },
+  {
+    title: "交易与推广",
+    items: [
+      { href: "/console/orders", label: "订单管理", icon: ReceiptText },
+      { href: "/console/partners", label: "推广伙伴", icon: Megaphone },
     ],
   },
   {
@@ -139,7 +148,7 @@ export function ConsoleMobileBar() {
         open={open}
         onClose={() => setOpen(false)}
         placement="left"
-        width={272}
+        size={272}
         closable={false}
         styles={{ body: { padding: 16 }, header: { display: "none" } }}
       >
