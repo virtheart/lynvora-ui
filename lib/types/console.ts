@@ -99,3 +99,99 @@ export const BATCH_SEASONS = ["秋招", "春招", "社会招聘"] as const;
 
 /** 学历下限候选；与岗位表 education_floor 列的注释同源 */
 export const EDUCATION_FLOORS = ["不限", "大专", "本科", "硕士", "博士"] as const;
+
+// ===================== 仪表盘 =====================
+
+/**
+ * 与后端 vo/DashboardVO 一一对应。
+ *
+ * 计数字段在后端刻意用 int 而不是 long：全局 Jackson 会把 Long 序列化成字符串
+ * （雪花 ID 防精度丢失），KPI 数字就会变成 "89"。这里能直接收到 number。
+ */
+export type DashboardPoint = {
+  /** MM-dd，只用于坐标轴 */
+  date: string;
+  users: number;
+  revenue: number;
+};
+
+export type DashboardKpi = {
+  userTotal: number;
+  newUsers: number;
+  prevNewUsers: number;
+  newUsersToday: number;
+  newUsersYesterday: number;
+  paidAmount: number;
+  prevPaidAmount: number;
+  paidAmountToday: number;
+  paidAmountYesterday: number;
+  paidOrders: number;
+  activeMembers: number;
+  membersExpiring7d: number;
+  autoRenewMembers: number;
+};
+
+/** 同一批人（窗口内注册）的五段转化，段间比值不会超过 100% */
+export type DashboardFunnel = {
+  registered: number;
+  profiled: number;
+  chatted: number;
+  applied: number;
+  paid: number;
+};
+
+export type DashboardAiModel = {
+  code: string;
+  name: string;
+  turns: number;
+  credits: number;
+  cost: number;
+};
+
+export type DashboardAi = {
+  turns: number;
+  credits: number;
+  /** 额度消耗折算收入（1 元 = 100 Credits），不是现金收入，不能与 GMV 相加 */
+  revenue: number;
+  cost: number;
+  profit: number;
+  /** true = 含快照上线前的历史行，成本按当前价估算 */
+  costEstimated: boolean;
+  models: DashboardAiModel[];
+};
+
+export type DashboardContent = {
+  positionsOnline: number;
+  closing7d: number;
+  expiredOnline: number;
+  companies: number;
+  cities: number;
+  newPositions7d: number;
+};
+
+export type DashboardAttention = {
+  key: string;
+  level: "danger" | "warn" | "info";
+  count: number;
+  /** 随数据变化的补充说明，如「最早 10-21 截止」 */
+  detail: string;
+};
+
+export type DashboardActivity = {
+  type: "signup" | "payment" | "application";
+  at: string;
+  title: string;
+  detail: string;
+};
+
+export type DashboardOverview = {
+  generatedAt: string;
+  days: number;
+  kpi: DashboardKpi;
+  points: DashboardPoint[];
+  funnel: DashboardFunnel;
+  ai: DashboardAi;
+  content: DashboardContent;
+  attention: DashboardAttention[];
+  recent: DashboardActivity[];
+};

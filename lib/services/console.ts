@@ -5,6 +5,7 @@ import type { AccountUser } from "@/lib/types/account";
 import type {
   CompanyOption,
   CompanyRow,
+  DashboardOverview,
   PageResult,
   PositionRow,
   RoleRow,
@@ -86,4 +87,82 @@ export function setPositionStatus(id: string, status: number) {
 
 export function removePosition(id: string) {
   return api<void>(`/position/${id}`, { method: "DELETE" });
+}
+
+/**
+ * 仪表盘：一个请求拿一屏。
+ *
+ * <p>金额与计数在这里统一 Number() 归一化——后端全局把 Long 序列化成字符串
+ * （雪花 ID 防精度丢失），统计字段虽然已经改用 int，但只要哪天有人加了个 long，
+ * 前端不会在 `+` 的地方静默拼成字符串。归一化只做一次，页面拿到的就是纯数字。
+ */
+export async function fetchDashboard(days: 7 | 30): Promise<DashboardOverview> {
+  const raw = await api<DashboardOverview>(`/admin/dashboard?days=${days}`);
+  const n = (value: unknown) => Number(value ?? 0);
+  return {
+    generatedAt: String(raw.generatedAt ?? ""),
+    days: n(raw.days),
+    kpi: {
+      userTotal: n(raw.kpi.userTotal),
+      newUsers: n(raw.kpi.newUsers),
+      prevNewUsers: n(raw.kpi.prevNewUsers),
+      newUsersToday: n(raw.kpi.newUsersToday),
+      newUsersYesterday: n(raw.kpi.newUsersYesterday),
+      paidAmount: n(raw.kpi.paidAmount),
+      prevPaidAmount: n(raw.kpi.prevPaidAmount),
+      paidAmountToday: n(raw.kpi.paidAmountToday),
+      paidAmountYesterday: n(raw.kpi.paidAmountYesterday),
+      paidOrders: n(raw.kpi.paidOrders),
+      activeMembers: n(raw.kpi.activeMembers),
+      membersExpiring7d: n(raw.kpi.membersExpiring7d),
+      autoRenewMembers: n(raw.kpi.autoRenewMembers),
+    },
+    points: (raw.points ?? []).map((point) => ({
+      date: String(point.date),
+      users: n(point.users),
+      revenue: n(point.revenue),
+    })),
+    funnel: {
+      registered: n(raw.funnel.registered),
+      profiled: n(raw.funnel.profiled),
+      chatted: n(raw.funnel.chatted),
+      applied: n(raw.funnel.applied),
+      paid: n(raw.funnel.paid),
+    },
+    ai: {
+      turns: n(raw.ai.turns),
+      credits: n(raw.ai.credits),
+      revenue: n(raw.ai.revenue),
+      cost: n(raw.ai.cost),
+      profit: n(raw.ai.profit),
+      costEstimated: raw.ai.costEstimated === true,
+      models: (raw.ai.models ?? []).map((model) => ({
+        code: String(model.code),
+        name: String(model.name),
+        turns: n(model.turns),
+        credits: n(model.credits),
+        cost: n(model.cost),
+      })),
+    },
+    content: {
+      positionsOnline: n(raw.content.positionsOnline),
+      closing7d: n(raw.content.closing7d),
+      expiredOnline: n(raw.content.expiredOnline),
+      companies: n(raw.content.companies),
+      cities: n(raw.content.cities),
+      newPositions7d: n(raw.content.newPositions7d),
+    },
+    attention: (raw.attention ?? []).map((item) => ({
+      key: String(item.key),
+      level: item.level,
+      count: n(item.count),
+      detail: String(item.detail ?? ""),
+    })),
+    recent: (raw.recent ?? []).map((item) => ({
+      type: item.type,
+      at: String(item.at),
+      title: String(item.title),
+      detail: String(item.detail ?? ""),
+    })),
+  };
 }
