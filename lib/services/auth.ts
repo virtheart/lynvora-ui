@@ -40,6 +40,20 @@ export function peekReturnTo(): string | null {
   return window.localStorage.getItem(RETURN_KEY);
 }
 
+/**
+ * 取出并销毁回跳目标，给「在本页完成登录」的流程用（密码 / 验证码）。
+ *
+ * <p>扫码登录由后端按 state 直接 302 回目标页，走不到这里；但密码登录是就地 commit
+ * 登录态，只有登录页的 GuestGuard 放行时才有机会跳走。取一次就删：留着的话，
+ * 下次直接打开登录页会被这条旧路径截走。只认站内路径，// 开头等同开放重定向。
+ */
+export function takeReturnTo(fallback: string): string {
+  const target = window.localStorage.getItem(RETURN_KEY);
+  window.localStorage.removeItem(RETURN_KEY);
+  if (!target || !target.startsWith("/") || target.startsWith("//")) return fallback;
+  return target;
+}
+
 // undefined = 还没读，null = 读了确实没登录，两者不能合并成一个值
 let cached: Auth | null | undefined;
 const listeners = new Set<() => void>();
@@ -304,10 +318,14 @@ export async function loginByEmailCode(email: string, code: string): Promise<Ema
 }
 
 /** 用已验证的邮箱注册新账号并登录 */
-export async function registerByEmail(pendingTicket: string, nickname?: string): Promise<Auth> {
+export async function registerByEmail(
+  pendingTicket: string,
+  nickname?: string,
+  inviteCode?: string | null,
+): Promise<Auth> {
   const result = await api<{ token: string; user: AccountUser }>("/auth/email/register", {
     method: "POST",
-    body: JSON.stringify({ pendingTicket, nickname }),
+    body: JSON.stringify({ pendingTicket, nickname, inviteCode }),
   });
   const auth: Auth = { token: result.token, user: result.user };
   commit(auth);
@@ -340,10 +358,14 @@ export function verifyEmailCode(email: string, code: string): Promise<string> {
 }
 
 /** 用扫码身份直接注册新账号并登录（「不绑定，直接注册」那条路） */
-export async function registerByIdentity(pendingTicket: string, nickname?: string): Promise<Auth> {
+export async function registerByIdentity(
+  pendingTicket: string,
+  nickname?: string,
+  inviteCode?: string | null,
+): Promise<Auth> {
   const result = await api<{ token: string; user: AccountUser }>("/auth/identity/register", {
     method: "POST",
-    body: JSON.stringify({ pendingTicket, nickname }),
+    body: JSON.stringify({ pendingTicket, nickname, inviteCode }),
   });
   const auth: Auth = { token: result.token, user: result.user };
   commit(auth);
@@ -492,10 +514,14 @@ export async function loginByPhoneCode(
 }
 
 /** 用已验证的手机号注册新账号并登录 */
-export async function registerByPhone(pendingTicket: string, nickname?: string): Promise<Auth> {
+export async function registerByPhone(
+  pendingTicket: string,
+  nickname?: string,
+  inviteCode?: string | null,
+): Promise<Auth> {
   const result = await api<{ token: string; user: AccountUser }>("/auth/phone/register", {
     method: "POST",
-    body: JSON.stringify({ pendingTicket, nickname }),
+    body: JSON.stringify({ pendingTicket, nickname, inviteCode }),
   });
   const auth: Auth = { token: result.token, user: result.user };
   commit(auth);

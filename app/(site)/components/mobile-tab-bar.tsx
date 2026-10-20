@@ -10,6 +10,7 @@ import {
   FileText,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   MessageSquare,
   Settings,
   Sparkles,
@@ -39,6 +40,7 @@ const MORE = [
   { href: "/progress", label: "求职进展", hint: "投递记录与面试排期", icon: ClipboardList },
   { href: "/notifications", label: "通知", hint: "面试提醒与系统消息", icon: Bell },
   { href: "/benefits", label: "权益与额度", hint: "会员与 Credits", icon: Sparkles },
+  { href: "/agent", label: "推广计划", hint: "专属邀请链接与奖励", icon: Megaphone },
   { href: "/account", label: "账号设置", hint: "绑定、密码与注销", icon: Settings },
 ];
 

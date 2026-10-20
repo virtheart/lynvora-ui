@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
 import AppLoader from "@/components/app-loader";
+import RefCapture from "@/components/ref-capture";
 import TicketHandoff from "@/components/ticket-handoff";
 import "./globals.css";
 
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <AppLoader />
         <TicketHandoff />
+        <RefCapture />
         {children}
       </body>
     </html>

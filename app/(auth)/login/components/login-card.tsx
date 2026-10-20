@@ -26,6 +26,7 @@ import {
   type Auth,
   type AuthMethods,
 } from "@/lib/services/auth";
+import { readReferral } from "@/lib/services/partner";
 
 /** 进行中的「认不出账号」会话：来自扫码回跳（identity）、邮箱验证码（email）或手机验证码（phone） */
 type Pending =
@@ -500,6 +501,8 @@ function PendingChoiceDialog({ pending, onClose }: { pending: Pending; onClose: 
   const [contact, setContact] = useState("");
   const [code, setCode] = useState("");
   const [nickname, setNickname] = useState("");
+  // 落地页带来的邀请码先填上：好友口头报的 6 位也能在这里补
+  const [inviteCode, setInviteCode] = useState(() => readReferral()?.code ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const { left, start } = useCodeCountdown();
@@ -562,14 +565,16 @@ function PendingChoiceDialog({ pending, onClose }: { pending: Pending; onClose: 
   };
 
   const register = async () => {
+    // 推广码只影响归因，无效时服务端静默忽略，不影响注册
+    const code = inviteCode.trim().toUpperCase() || null;
     await finish(async () => {
       if (pending.kind === "identity") {
-        return registerByIdentity(pending.ticket, nickname.trim() || undefined);
+        return registerByIdentity(pending.ticket, nickname.trim() || undefined, code);
       }
       if (pending.kind === "phone") {
-        return registerByPhone(pending.ticket, nickname.trim() || undefined);
+        return registerByPhone(pending.ticket, nickname.trim() || undefined, code);
       }
-      return registerByEmail(pending.ticket, nickname.trim() || undefined);
+      return registerByEmail(pending.ticket, nickname.trim() || undefined, code);
     });
   };
 
@@ -648,6 +653,18 @@ function PendingChoiceDialog({ pending, onClose }: { pending: Pending; onClose: 
               placeholder="昵称（可不填）"
               maxLength={32}
               className={INPUT_STYLE}
+            />
+            <input
+              type="text"
+              value={inviteCode}
+              onChange={(event) =>
+                setInviteCode(
+                  event.target.value.toUpperCase().replace(/[^0-9A-Z]/g, "").slice(0, 6),
+                )
+              }
+              placeholder="邀请码（选填）"
+              maxLength={6}
+              className={`${INPUT_STYLE} font-mono tracking-[0.2em]`}
             />
             <button type="button" disabled={busy} onClick={register} className={PRIMARY_STYLE}>
               {busy ? "注册中…" : "注册新账号并登录"}

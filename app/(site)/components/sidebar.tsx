@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { Briefcase, ClipboardList, FileText, LayoutDashboard, MessageSquare, UserRound } from "lucide-react";
+import { Briefcase, ClipboardList, FileText, LayoutDashboard, Megaphone, MessageSquare, UserRound } from "lucide-react";
 import { useCurrentUser } from "@/lib/services/auth";
 import {
   loadNotifications,
@@ -25,6 +25,8 @@ const NAV_GROUPS = [
     { href: "/account/profile", label: "个人信息", icon: UserRound },
   ],
   [{ href: "/progress", label: "求职进展", icon: ClipboardList }],
+  // 推广计划匿名可看：没有账号的人也能先了解规则，登录这一步只挡在领链接后面
+  [{ href: "/agent", label: "推广计划", icon: Megaphone }],
 ];
 
 const EASE = "ease-[cubic-bezier(0.22,1,0.36,1)]";
