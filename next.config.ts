@@ -13,7 +13,7 @@ const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
-  allowedDevOrigins: ['lynvora.virtheart.com'],
+  allowedDevOrigins: ['lynvora.virtheart.com', '127.0.0.1', 'localhost'],
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${API_PROXY_TARGET}/:path*` }];
   },
