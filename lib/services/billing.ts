@@ -33,9 +33,9 @@ export function fetchPayChannels() {
   return api<PayChannel[]>("/pay/channels");
 }
 
-/** 开/关到期自动续订 */
-export function setAutoRenew(enabled: boolean) {
-  return api<void>("/membership/auto-renew", {
+/** 开/关到期提醒：站内信始终发，已绑定邮箱/手机号时同步邮件、短信；不会自动扣款 */
+export function setRenewRemind(enabled: boolean) {
+  return api<void>("/membership/renew-remind", {
     method: "PATCH",
     body: JSON.stringify({ enabled }),
   });
@@ -91,8 +91,8 @@ export function createOrder(body: {
   planId?: string;
   amountYuan?: number;
   scene?: OrderScene;
-  /** 会员订单：到期自动续订 */
-  autoRenew?: boolean;
+  /** 会员订单：到期前是否接收提醒 */
+  renewRemind?: boolean;
   /** 支付渠道，多个渠道都启用时由用户选 */
   channel?: "alipay" | "wechat";
 }) {

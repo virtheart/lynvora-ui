@@ -39,8 +39,7 @@ export type AdminOrder = {
   credits: number | null;
   /** 买家当前额度余额（仅额度订单有值） */
   buyerCreditBalance: number | null;
-  autoRenew: number | null;
-  status: "pending" | "paid" | "closed" | "refunding" | "refunded";
+  status: "pending" | "paid" | "closed" | "refunding" | "refunded" | "revoked";
   channel: string;
   tradeNo: string | null;
   /** 支付异常说明：金额不符等，有值时不自动发货 */
@@ -52,6 +51,15 @@ export type AdminOrder = {
   refundOperator: string | null;
   createTime: string;
   refund: AdminRefund | null;
+  /** 线下收款登记 / 赠送发起的管理员 */
+  operatorId: string | null;
+  operatorName: string | null;
+  /** 内部备注：收款说明或赠送原因，不对用户展示 */
+  remark: string | null;
+  revokeReason: string | null;
+  revokeOperator: string | null;
+  revokeOperatorName: string | null;
+  revokeAt: string | null;
 };
 
 export function fetchAdminOrders(params: {
@@ -71,6 +79,48 @@ export function fetchAdminOrders(params: {
 
 export function fetchAdminOrder(orderNo: string) {
   return api<AdminOrder>(`/admin/order/${encodeURIComponent(orderNo)}`);
+}
+
+export type ManualGrantInput = {
+  userId: string;
+  kind: "membership" | "credit";
+  planId?: string;
+  amountYuan?: number;
+  receiptNo: string;
+  remark?: string;
+};
+
+export type GiftGrantInput = {
+  requestId: string;
+  userId: string;
+  kind: "membership" | "credit";
+  planId?: string;
+  credits?: number;
+  reason: string;
+};
+
+/** 登记线下收款：立即发货，凭证号全局唯一 */
+export function grantManualOrder(input: ManualGrantInput) {
+  return api<AdminOrder>("/admin/order/manual", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+/** 平台赠送：0 元订单，requestId 保证重复提交只发一次 */
+export function grantGiftOrder(input: GiftGrantInput) {
+  return api<AdminOrder>("/admin/order/gift", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+/** 撤销赠送：回收权益，订单置为已撤销 */
+export function revokeGiftOrder(orderNo: string, reason: string) {
+  return api<AdminOrder>(`/admin/order/${encodeURIComponent(orderNo)}/gift/revoke`, {
+    method: "POST",
+    body: JSON.stringify({ reason }),
+  });
 }
 
 /** 发起退款：调用渠道原路退款，成功即回收权益并冲正佣金 */

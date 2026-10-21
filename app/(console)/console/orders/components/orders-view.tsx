@@ -12,6 +12,7 @@ import {
   fetchAdminOrder,
   fetchAdminOrders,
   requestOrderRefund,
+  revokeGiftOrder,
   syncOrderRefund,
   type AdminOrder,
 } from "@/lib/services/orders";
@@ -22,6 +23,7 @@ const STATUS_LABEL: Record<AdminOrder["status"], string> = {
   closed: "已关闭",
   refunding: "退款中",
   refunded: "已退款",
+  revoked: "赠送已撤销",
 };
 
 const STATUS_COLOR: Record<AdminOrder["status"], string> = {
@@ -30,7 +32,25 @@ const STATUS_COLOR: Record<AdminOrder["status"], string> = {
   closed: "default",
   refunding: "orange",
   refunded: "red",
+  revoked: "default",
 };
+
+const CHANNEL_LABEL: Record<string, string> = {
+  alipay: "支付宝",
+  wechat: "微信支付",
+  manual: "线下收款",
+  gift: "平台赠送",
+};
+
+const REFUND_STATUS_LABEL: Record<string, string> = {
+  WAITING_OFFLINE: "待线下退回",
+  OFFLINE: "线下已确认",
+  MANUAL: "人工确认",
+  PROCESSING: "渠道处理中",
+  SUCCESS: "成功",
+};
+
+const channelLabel = (channel: string) => CHANNEL_LABEL[channel] ?? channel;
 
 const money = (value: number | null | undefined) => `¥${Number(value ?? 0).toFixed(2)}`;
 
@@ -60,6 +80,8 @@ export default function OrdersView() {
   const [refundReason, setRefundReason] = useState("");
   const [confirmTarget, setConfirmTarget] = useState<AdminOrder | null>(null);
   const [channelRefundNo, setChannelRefundNo] = useState("");
+  const [revokeTarget, setRevokeTarget] = useState<AdminOrder | null>(null);
+  const [revokeReason, setRevokeReason] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -156,8 +178,8 @@ export default function OrdersView() {
     {
       title: "渠道",
       dataIndex: "channel",
-      width: 90,
-      render: (value: string) => (value === "wechat" ? "微信" : "支付宝"),
+      width: 100,
+      render: (value: string) => channelLabel(value),
     },
     {
       title: "创建时间",
@@ -184,7 +206,7 @@ export default function OrdersView() {
       <div>
         <h1 className="text-lg font-semibold text-white">订单管理</h1>
         <p className="mt-1 text-xs text-zinc-500">
-          查看每一笔支付，处理退款。未支付订单满 24 小时由系统自动关闭；退款提交后即调用渠道原路退回。
+          查看在线支付、线下收款与平台赠送。未支付订单满 24 小时自动关闭；退款提交后在线订单调用渠道原路退回，线下订单退回后再确认。
         </p>
       </div>
 
@@ -211,6 +233,7 @@ export default function OrdersView() {
             { value: "paid", label: "已支付" },
             { value: "refunding", label: "退款中" },
             { value: "refunded", label: "已退款" },
+            { value: "revoked", label: "赠送已撤销" },
             { value: "closed", label: "已关闭" },
           ]}
         />
@@ -279,13 +302,33 @@ export default function OrdersView() {
               <dd className="tabular-nums">{money(detail.amount)}</dd>
               <dt className="text-zinc-500">渠道</dt>
               <dd>
-                {detail.channel === "wechat" ? "微信支付" : "支付宝"}
-                {detail.tradeNo ? ` · ${detail.tradeNo}` : ""}
+                {channelLabel(detail.channel)}
+                {detail.tradeNo
+                  ? ` · ${detail.channel === "manual" ? "凭证号" : "交易号"} ${detail.tradeNo}`
+                  : ""}
               </dd>
+              {detail.operatorName && (
+                <>
+                  <dt className="text-zinc-500">操作员</dt>
+                  <dd>{detail.operatorName}</dd>
+                </>
+              )}
+              {detail.remark && (
+                <>
+                  <dt className="text-zinc-500">
+                    {detail.channel === "gift" ? "赠送原因" : "内部备注"}
+                  </dt>
+                  <dd className="break-all">{detail.remark}</dd>
+                </>
+              )}
               <dt className="text-zinc-500">创建时间</dt>
               <dd className="tabular-nums">{time(detail.createTime)}</dd>
-              <dt className="text-zinc-500">支付时间</dt>
-              <dd className="tabular-nums">{time(detail.paidAt)}</dd>
+              <dt className="text-zinc-500">
+                {detail.channel === "gift" ? "赠送时间" : "支付时间"}
+              </dt>
+              <dd className="tabular-nums">
+                {time(detail.channel === "gift" ? detail.createTime : detail.paidAt)}
+              </dd>
             </dl>
 
             {detail.payAnomaly && (
@@ -319,7 +362,12 @@ export default function OrdersView() {
                           : "已撤销"}
                   </dd>
                   <dt className="text-zinc-500">渠道状态</dt>
-                  <dd>{detail.refund.channelStatus ?? "—"}</dd>
+                  <dd>
+                    {detail.refund.channelStatus
+                      ? REFUND_STATUS_LABEL[detail.refund.channelStatus] ??
+                        detail.refund.channelStatus
+                      : "—"}
+                  </dd>
                   {detail.refund.errorMsg && (
                     <>
                       <dt className="text-zinc-500">失败原因</dt>
@@ -344,50 +392,77 @@ export default function OrdersView() {
               </div>
             )}
 
+            {detail.status === "revoked" && (
+              <div className="rounded-lg border border-rose-400/25 bg-rose-500/10 p-3">
+                <p className="text-[12px] font-medium text-white">赠送已撤销</p>
+                <dl className="mt-2 grid grid-cols-[96px_1fr] gap-y-1.5 text-[12px]">
+                  <dt className="text-zinc-500">撤销原因</dt>
+                  <dd className="break-all">{detail.revokeReason ?? "—"}</dd>
+                  <dt className="text-zinc-500">操作员</dt>
+                  <dd>{detail.revokeOperatorName ?? "—"}</dd>
+                  <dt className="text-zinc-500">撤销时间</dt>
+                  <dd className="tabular-nums">{time(detail.revokeAt)}</dd>
+                </dl>
+              </div>
+            )}
+
             <div className="flex flex-wrap gap-2 border-t border-white/10 pt-4">
               {detail.status === "pending" && (
                 <p className="text-[11px] leading-5 text-zinc-500">
                   未支付订单不能手工关闭：下单满 24 小时后由系统自动关闭，渠道侧同一时刻也会拒绝支付。
                 </p>
               )}
-              {detail.status === "paid" && (
-                <Button
-                  danger
-                  onClick={() => {
-                    setRefundReason("");
-                    setRefundTarget(detail);
-                  }}
-                >
-                  发起退款
-                </Button>
-              )}
+              {detail.status === "paid" &&
+                (detail.channel === "gift" ? (
+                  <Button
+                    danger
+                    onClick={() => {
+                      setRevokeReason("");
+                      setRevokeTarget(detail);
+                    }}
+                  >
+                    撤销赠送
+                  </Button>
+                ) : (
+                  <Button
+                    danger
+                    onClick={() => {
+                      setRefundReason("");
+                      setRefundTarget(detail);
+                    }}
+                  >
+                    发起退款
+                  </Button>
+                ))}
               {refunding && (
                 <>
-                  <Button
-                    type="primary"
-                    loading={busy}
-                    onClick={() =>
-                      void act(async () => {
-                        const result = await syncOrderRefund(detail.orderNo);
-                        if (result.status === "success") {
-                          setNotice("渠道已退款，权益已回收、佣金已冲正");
-                        } else if (result.status === "failed") {
-                          setNotice(`渠道退款失败：${result.errorMsg ?? "未知原因"}`);
-                        } else {
-                          setNotice("渠道仍在处理中，稍后再同步");
-                        }
-                      }, "")
-                    }
-                  >
-                    同步状态
-                  </Button>
+                  {detail.channel === "wechat" && (
+                    <Button
+                      type="primary"
+                      loading={busy}
+                      onClick={() =>
+                        void act(async () => {
+                          const result = await syncOrderRefund(detail.orderNo);
+                          if (result.status === "success") {
+                            setNotice("渠道已退款，权益已回收、佣金已冲正");
+                          } else if (result.status === "failed") {
+                            setNotice(`渠道退款失败：${result.errorMsg ?? "未知原因"}`);
+                          } else {
+                            setNotice("渠道仍在处理中，稍后再同步");
+                          }
+                        }, "")
+                      }
+                    >
+                      同步状态
+                    </Button>
+                  )}
                   <Button
                     onClick={() => {
                       setChannelRefundNo("");
                       setConfirmTarget(detail);
                     }}
                   >
-                    手工确认
+                    {detail.channel === "manual" ? "确认已退款（线下）" : "手工确认"}
                   </Button>
                   <Button
                     loading={busy}
@@ -403,8 +478,9 @@ export default function OrdersView() {
 
             {refunding && (
               <p className="text-[11px] leading-5 text-amber-200/80">
-                退款已提交渠道，权益暂时保留。微信退款通常几分钟内完成，点「同步状态」推进；
-                确认到账后才回收权益与冲正佣金。撤销申请会让订单回到已支付。
+                {detail.channel === "manual"
+                  ? "线下退款已登记，权益暂时保留。请在线下把款项退回给用户，到账后点「确认已退款（线下）」，确认后才回收权益；撤销申请会让订单回到已支付。"
+                  : "退款已提交渠道，权益暂时保留。微信退款通常几分钟内完成，点「同步状态」推进；确认到账后才回收权益与冲正佣金。撤销申请会让订单回到已支付。"}
               </p>
             )}
           </div>
@@ -447,11 +523,18 @@ export default function OrdersView() {
           })();
         }}
       >
-        <p className="text-[12px] leading-5 text-zinc-500">
-          退款金额为订单实付全额 {money(refundTarget?.amount)}，确认后立即调用
-          {refundTarget?.channel === "wechat" ? "微信" : "支付宝"}原路退回。
-          权益与佣金在渠道确认退款后回收。
-        </p>
+        {refundTarget?.channel === "manual" ? (
+          <p className="text-[12px] leading-5 text-zinc-500">
+            退款金额为订单实收全额 {money(refundTarget?.amount)}。确认后订单进入退款中，
+            请在线下把款项退回给用户，再回到详情点「确认已退款（线下）」；确认后才回收权益与冲正佣金。
+          </p>
+        ) : (
+          <p className="text-[12px] leading-5 text-zinc-500">
+            退款金额为订单实付全额 {money(refundTarget?.amount)}，确认后立即调用
+            {refundTarget?.channel === "wechat" ? "微信" : "支付宝"}原路退回。
+            权益与佣金在渠道确认退款后回收。
+          </p>
+        )}
         {refundTarget?.kind === "credit" &&
           refundTarget.buyerCreditBalance != null &&
           refundTarget.buyerCreditBalance < (refundTarget.credits ?? 0) && (
@@ -486,14 +569,63 @@ export default function OrdersView() {
         }}
       >
         <p className="text-[12px] leading-5 text-zinc-500">
-          仅在渠道后台已确认到账、但接口查不到状态时使用：确认这笔 {money(confirmTarget?.amount)}
-          已原路退回后会立即回收会员/额度并冲正推广佣金，操作不可撤销。
+          {confirmTarget?.channel === "manual"
+            ? `确认这笔 ${money(confirmTarget?.amount)} 已在后台之外退回给用户：确认后立即回收会员/额度并冲正推广佣金，操作不可撤销。`
+            : `仅在渠道后台已确认到账、但接口查不到状态时使用：确认这笔 ${money(confirmTarget?.amount)} 已原路退回后会立即回收会员/额度并冲正推广佣金，操作不可撤销。`}
         </p>
         <Input
           className="mt-3"
           value={channelRefundNo}
           onChange={(event) => setChannelRefundNo(event.target.value)}
-          placeholder="渠道退款单号（可选，便于对账）"
+          placeholder={
+            confirmTarget?.channel === "manual"
+              ? "线下退款凭证（可选，便于对账）"
+              : "渠道退款单号（可选，便于对账）"
+          }
+        />
+      </Modal>
+
+      <Modal
+        open={revokeTarget !== null}
+        title="撤销赠送"
+        okText="确认撤销"
+        cancelText="取消"
+        confirmLoading={busy}
+        onCancel={() => setRevokeTarget(null)}
+        onOk={() => {
+          if (!revokeTarget) return;
+          if (!revokeReason.trim()) {
+            setError("请填写撤销原因");
+            return;
+          }
+          void act(async () => {
+            await revokeGiftOrder(revokeTarget.orderNo, revokeReason.trim());
+            setRevokeTarget(null);
+          }, "赠送已撤销，权益已回收");
+        }}
+      >
+        <p className="text-[12px] leading-5 text-zinc-500">
+          撤销后立即回收这笔赠送：
+          {revokeTarget?.kind === "membership"
+            ? "会员到期时间按套餐月数向前扣减，扣完早于现在则置为失效。"
+            : `扣回 ${revokeTarget?.credits ?? 0} Credits，已消耗的部分会让账面余额变负（对外按 0 展示）。`}
+          赠送订单金额为 0，不涉及任何资金退回。
+        </p>
+        {revokeTarget?.kind === "credit" &&
+          revokeTarget.buyerCreditBalance != null &&
+          revokeTarget.buyerCreditBalance < (revokeTarget.credits ?? 0) && (
+            <p className="mt-2 rounded-lg border border-amber-400/25 bg-amber-400/10 p-2 text-[11px] leading-5 text-amber-200">
+              该用户当前余额 {revokeTarget.buyerCreditBalance} Credits，少于本单{" "}
+              {revokeTarget.credits}。撤销会把整笔额度扣回，余额将变成负数——已消耗的部分相当于由平台承担。
+            </p>
+          )}
+        <Input.TextArea
+          className="mt-3"
+          rows={3}
+          maxLength={200}
+          value={revokeReason}
+          onChange={(event) => setRevokeReason(event.target.value)}
+          placeholder="撤销原因，例如：活动取消 / 发放对象有误，仅后台可见"
         />
       </Modal>
     </div>

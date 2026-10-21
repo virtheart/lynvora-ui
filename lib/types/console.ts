@@ -128,7 +128,7 @@ export type DashboardKpi = {
   paidOrders: number;
   activeMembers: number;
   membersExpiring7d: number;
-  autoRenewMembers: number;
+  renewRemindMembers: number;
 };
 
 /** 同一批人（窗口内注册）的五段转化，段间比值不会超过 100% */

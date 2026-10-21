@@ -18,12 +18,14 @@ export default function UsersTable({
   busy,
   onToggle,
   onManageRoles,
+  onGrant,
 }: {
   rows: AccountUser[];
   roleNames: Record<string, string>;
   busy: boolean;
   onToggle: (user: AccountUser) => void;
   onManageRoles: (user: AccountUser) => void;
+  onGrant: (user: AccountUser) => void;
 }) {
   const cell = "py-3 pr-4";
   const quiet = "text-zinc-500";
@@ -42,7 +44,7 @@ export default function UsersTable({
           <th scope="col" className="pb-2 font-normal">角色</th>
           <th scope="col" className="whitespace-nowrap pb-2 font-normal">最近登录</th>
           <th scope="col" className="w-16 pb-2 font-normal">状态</th>
-          <th scope="col" className="w-32 pb-2 font-normal">操作</th>
+          <th scope="col" className="w-48 pb-2 font-normal">操作</th>
         </tr>
       </thead>
       <tbody className="divide-y divide-white/[0.06]">
@@ -80,6 +82,14 @@ export default function UsersTable({
               <StatusTag status={user.status} />
             </td>
             <td className={`${cell} whitespace-nowrap`}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => onGrant(user)}
+                className="mr-3 text-accent transition-opacity hover:opacity-80 disabled:opacity-40"
+              >
+                开通/发放
+              </button>
               {isAdminAccount(user) ? (
                 // 管理员行不给这两个按钮：禁用或撤掉 admin 之后，能改回来的接口本身就要 admin 角色，
                 // 等于把自己永久锁在外面。后端也拦（setEnabled 与 revokeRole），这里只是不摆必失败的按钮

@@ -25,8 +25,8 @@ export type Membership = {
   endTime: string;
   /** 服务端按“状态 + 是否到期”算好的结果，前端不重复判断时钟 */
   active: boolean;
-  /** 用户开通时选的「到期自动续订」：到期前系统备好续费订单并通知 */
-  autoRenew: boolean;
+  /** 用户选的到期提醒：站内信始终发，已绑定邮箱/手机号时同步邮件、短信；只提醒，不自动扣款 */
+  renewRemind: boolean;
 };
 
 /** 可用支付渠道（后台开关决定展示几个） */
@@ -40,7 +40,7 @@ export type PayChannel = {
 /** 支付场景：pc 电脑网站支付 / wap 手机网站支付 */
 export type OrderScene = "pc" | "wap";
 
-export type CreditKind = "welcome" | "purchase" | "consume";
+export type CreditKind = "welcome" | "purchase" | "gift" | "consume" | "refund" | "revoke";
 
 export type CreditEntry = {
   id: string;

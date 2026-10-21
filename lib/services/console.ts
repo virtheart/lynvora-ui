@@ -115,7 +115,7 @@ export async function fetchDashboard(days: 7 | 30): Promise<DashboardOverview> {
       paidOrders: n(raw.kpi.paidOrders),
       activeMembers: n(raw.kpi.activeMembers),
       membersExpiring7d: n(raw.kpi.membersExpiring7d),
-      autoRenewMembers: n(raw.kpi.autoRenewMembers),
+      renewRemindMembers: n(raw.kpi.renewRemindMembers),
     },
     points: (raw.points ?? []).map((point) => ({
       date: String(point.date),

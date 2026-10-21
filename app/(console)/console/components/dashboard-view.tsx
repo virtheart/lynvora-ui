@@ -118,7 +118,7 @@ export default function DashboardView({
           label="有效会员"
           value={int(kpi.activeMembers)}
           unit="人"
-          note={`7 日内到期 ${int(kpi.membersExpiring7d)} · 自动续订 ${int(kpi.autoRenewMembers)}`}
+          note={`7 日内到期 ${int(kpi.membersExpiring7d)} · 到期提醒 ${int(kpi.renewRemindMembers)}`}
           spark={[]}
           color="#a78bfa"
         />

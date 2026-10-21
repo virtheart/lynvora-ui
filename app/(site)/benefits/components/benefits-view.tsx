@@ -10,7 +10,7 @@ import {
   fetchOrder,
   fetchPayChannels,
   fetchPlans,
-  setAutoRenew,
+  setRenewRemind,
   type Order,
   type OrderScene,
   type PayChannel,
@@ -21,7 +21,10 @@ import { creditsFor, MIN_PURCHASE_YUAN, type Plan } from "@/lib/types/billing";
 const KIND_LABEL: Record<string, string> = {
   welcome: "新人赠送",
   purchase: "购买",
+  gift: "平台赠送",
   consume: "消耗",
+  refund: "退款冲正",
+  revoke: "赠送撤销",
 };
 
 /**
@@ -157,9 +160,9 @@ function Modal({
 /**
  * 权益中心：套餐、当前会员与 Agent 额度。
  *
- * <p>开通交互：点「开通会员」先弹窗确认（套餐信息 + 默认勾选到期自动续订 + 选支付方式），
- * 确认后才下单跳支付。开通后卡片直接展示会员状态；续费按钮只在
- * 「已开通且未开启自动续订」时出现——开了自动续订的用户到期自动备单，不需要手动续。
+ * <p>开通交互：点「开通会员」先弹窗确认（套餐信息 + 到期提醒选项 + 选支付方式），
+ * 确认后才下单跳支付。续费始终是手动支付——平台没有代扣协议；
+ * 「到期提醒」站内信始终发，已绑定邮箱/手机号时同步邮件、短信，不会自动扣款。
  */
 export default function BenefitsView() {
   const user = useCurrentUser();
@@ -175,7 +178,7 @@ export default function BenefitsView() {
 
   // 开通确认弹窗
   const [buyingPlan, setBuyingPlan] = useState<Plan | null>(null);
-  const [confirmAutoRenew, setConfirmAutoRenew] = useState(true);
+  const [confirmRemind, setConfirmRemind] = useState(true);
   const [dialogChannel, setDialogChannel] = useState("alipay");
 
   // 微信扫码支付弹窗
@@ -287,7 +290,7 @@ export default function BenefitsView() {
       kind: "membership" | "credit";
       planId?: string;
       yuan?: number;
-      autoRenew?: boolean;
+      renewRemind?: boolean;
       payChannel: string;
     }) => {
       const scene: OrderScene = isMobileBrowser() ? "wap" : "pc";
@@ -298,7 +301,7 @@ export default function BenefitsView() {
           planId: input.planId,
           amountYuan: input.yuan,
           scene,
-          autoRenew: input.autoRenew,
+          renewRemind: input.renewRemind,
           channel: input.payChannel as "alipay" | "wechat",
         });
         window.sessionStorage.setItem(PENDING_ORDER_KEY, created.order.orderNo);
@@ -332,7 +335,7 @@ export default function BenefitsView() {
     const plan = buyingPlan;
     setBusy("plan");
     try {
-      await pay({ kind: "membership", planId: plan.id, autoRenew: confirmAutoRenew, payChannel: dialogChannel });
+      await pay({ kind: "membership", planId: plan.id, renewRemind: confirmRemind, payChannel: dialogChannel });
       setBuyingPlan(null);
     } finally {
       setBusy("");
@@ -349,12 +352,12 @@ export default function BenefitsView() {
     }
   };
 
-  const toggleAutoRenew = async () => {
+  const toggleRenewRemind = async () => {
     if (!membership) return;
     setBusy("renew");
     setError("");
     try {
-      await setAutoRenew(!membership.autoRenew);
+      await setRenewRemind(!membership.renewRemind);
       if (user) await reloadBilling(user.id);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "修改失败，请稍后重试。");
@@ -384,7 +387,7 @@ export default function BenefitsView() {
           </p>
         </div>
 
-        {/* 我的会员卡片：开通后在这里展示状态；手动续费按钮只在没开自动续订时出现 */}
+        {/* 我的会员卡片：续费永远是手动支付，提醒开关控制站内信；邮件/短信仅在已绑定时附带 */}
         {membership?.active ? (
           <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -397,33 +400,32 @@ export default function BenefitsView() {
                 </div>
                 <p className="mt-1 text-[11px] text-zinc-500">
                   有效期至 {displayDate(membership.endTime)}
-                  {membership.autoRenew ? " · 到期自动续订已开启" : " · 到期后回到免费版"}
+                  {membership.renewRemind ? " · 到期前会提醒你续费" : " · 到期后回到免费版"}
                 </p>
               </div>
               <div className="flex items-center gap-3">
-                {!membership.autoRenew && (
-                  <button
-                    type="button"
-                    disabled={busy !== "" || waitingOrder !== null}
-                    onClick={() => {
-                      const current = plans.find((plan) => plan.id === membership.planId) ?? plans[0];
-                      if (current) {
-                        setConfirmAutoRenew(false);
-                        setBuyingPlan(current);
-                      }
-                    }}
-                    className="rounded-full bg-white px-4 py-1.5 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-200 disabled:opacity-50"
-                  >
-                    续费
-                  </button>
-                )}
+                <button
+                  type="button"
+                  disabled={busy !== "" || waitingOrder !== null}
+                  onClick={() => {
+                    const current = plans.find((plan) => plan.id === membership.planId) ?? plans[0];
+                    if (current) {
+                      setConfirmRemind(membership.renewRemind);
+                      setDialogChannel(channel);
+                      setBuyingPlan(current);
+                    }
+                  }}
+                  className="rounded-full bg-white px-4 py-1.5 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-200 disabled:opacity-50"
+                >
+                  续费
+                </button>
                 <button
                   type="button"
                   disabled={busy !== ""}
-                  onClick={toggleAutoRenew}
+                  onClick={toggleRenewRemind}
                   className="text-xs text-accent transition-colors hover:underline disabled:opacity-50"
                 >
-                  {busy === "renew" ? "处理中…" : membership.autoRenew ? "关闭自动续订" : "开启自动续订"}
+                  {busy === "renew" ? "处理中…" : membership.renewRemind ? "关闭到期提醒" : "开启到期提醒"}
                 </button>
               </div>
             </div>
@@ -432,9 +434,6 @@ export default function BenefitsView() {
 
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {plans.map((plan) => {
-            // 已开自动续订就不再提供手动续费入口：到期系统自动备单，重复买只会造成困惑
-            const noRenewNeeded = Boolean(membership?.active && membership.autoRenew);
-            const isCurrentPlan = membership?.planId === plan.id;
             return (
             <div key={plan.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
               <div className="flex items-baseline justify-between gap-3">
@@ -459,24 +458,19 @@ export default function BenefitsView() {
 
               <button
                 type="button"
-                disabled={busy !== "" || waitingOrder !== null || noRenewNeeded}
+                disabled={busy !== "" || waitingOrder !== null}
                 onClick={() => {
-                  // 默认勾选到期自动续订：随时可关，默认对用户省心的一档；
-                  // 已是会员再点（手动续费场景）默认不勾，尊重他关掉续订的选择
-                  setConfirmAutoRenew(!membership?.active);
+                  // 已是会员时沿用他当前的提醒选择，新开通默认勾选提醒
+                  setConfirmRemind(membership?.renewRemind ?? true);
                   setDialogChannel(channel);
                   setBuyingPlan(plan);
                 }}
                 className="mt-4 w-full rounded-full bg-white px-3 py-1.5 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-200 disabled:opacity-50"
               >
-                {noRenewNeeded ? "自动续订中" : membership?.active ? `续费 ¥${plan.price}` : "开通会员"}
+                {membership?.active ? `续费 ¥${plan.price}` : "开通会员"}
               </button>
               <p className="mt-2 text-[11px] text-zinc-500">
-                {noRenewNeeded
-                  ? isCurrentPlan
-                    ? "当前套餐，到期自动备单，无需手动续费；想手动续可先在上方关闭自动续订"
-                    : "已开启自动续订，无需手动续费；换套餐请先关闭自动续订"
-                  : "点击后跳转支付完成付款，支付成功后权益自动到账"}
+                点击后跳转支付完成付款，支付成功后权益自动到账
               </p>
             </div>
             );
@@ -616,14 +610,15 @@ export default function BenefitsView() {
           <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.02] p-3">
             <input
               type="checkbox"
-              checked={confirmAutoRenew}
-              onChange={(event) => setConfirmAutoRenew(event.target.checked)}
+              checked={confirmRemind}
+              onChange={(event) => setConfirmRemind(event.target.checked)}
               className="mt-0.5 h-4 w-4 accent-[var(--accent,#6366f1)]"
             />
             <span className="text-xs">
-              <span className="text-zinc-200">到期自动续订（默认勾选，可随时关闭）</span>
+              <span className="text-zinc-200">到期前提醒我续费（站内信）</span>
               <span className="mt-0.5 block text-zinc-500">
-                到期前 7 天邮件提醒，并为你备好续费订单，一键支付即可无缝续期。
+                默认勾选，可随时关闭。已绑定邮箱或手机号时同步发邮件、短信；未绑定则只发站内信。
+                只做提醒，不会自动扣款，续费需要你手动支付。
               </span>
             </span>
           </label>
