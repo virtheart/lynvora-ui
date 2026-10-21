@@ -61,6 +61,11 @@ export type Application = {
   /** 公告与投递两个入口：匹配到岗位用岗位的链接 */
   announcementUrl?: string;
   applyUrl?: string;
+  /** 关联的简历与版本；resumeAvailable=false 表示简历已删除，只保留标题快照 */
+  resumeId?: string;
+  resumeVersionId?: string;
+  resumeTitle?: string;
+  resumeAvailable?: boolean;
   events: ProgressEvent[];
 };
 

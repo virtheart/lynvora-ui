@@ -12,6 +12,7 @@ import {
   BookMarked,
   Briefcase,
   Building2,
+  FileText,
   LayoutDashboard,
   LogOut,
   Mail,
@@ -39,6 +40,7 @@ const NAV_GROUPS: { title: string; items: { href: string; label: string; icon: t
     items: [
       { href: "/console/positions", label: "岗位管理", icon: Briefcase },
       { href: "/console/companies", label: "招录主体", icon: Building2 },
+      { href: "/console/resume-templates", label: "简历模板", icon: FileText },
       { href: "/console/users", label: "用户管理", icon: Users },
       { href: "/console/roles", label: "角色管理", icon: ShieldHalf },
     ],

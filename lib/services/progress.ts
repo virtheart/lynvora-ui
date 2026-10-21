@@ -32,6 +32,17 @@ export function removeApplication(id: string) {
   return api<void>(`/applications/${id}`, { method: "DELETE" });
 }
 
+/** 把某份简历的版本关联到投递；versionNo 不传取最新版本 */
+export function bindApplicationResume(
+  id: string,
+  body: { resumeId: string; versionNo?: number },
+) {
+  return api<Application>(`/applications/${id}/resume`, {
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+}
+
 /** 这个岗位我记过没有；没记过返回 null（后端 data 就是 null） */
 export function fetchApplicationBrief(positionId: string) {
   return api<ApplicationBrief | null>(`/applications/by-position/${positionId}`);

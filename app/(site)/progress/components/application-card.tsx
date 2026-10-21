@@ -1,7 +1,8 @@
 "use client";
 
 import { memo } from "react";
-import { ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { ChevronDown, FileText } from "lucide-react";
 import Panel from "@/components/panel";
 import {
   latestStep,
@@ -19,11 +20,13 @@ function ApplicationCard({
   expanded,
   onToggle,
   onRecord,
+  onBind,
 }: {
   app: Application;
   expanded: boolean;
   onToggle: (id: string) => void;
   onRecord: (id: string) => void;
+  onBind: (id: string) => void;
 }) {
   const stage = stageOf(app);
 
@@ -72,8 +75,30 @@ function ApplicationCard({
         <ApplicationActions
           app={app}
           onRecord={onRecord}
+          onBind={onBind}
           className="order-last w-full justify-between pt-1 sm:order-none sm:w-auto sm:justify-end sm:pt-0"
         />
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+        <span className="text-zinc-600">简历</span>
+        {app.resumeId && app.resumeAvailable !== false ? (
+          <Link
+            href={`/resume/${app.resumeId}`}
+            className="inline-flex items-center gap-1 text-zinc-300 transition-colors hover:text-white"
+          >
+            <FileText size={12} />
+            {app.resumeTitle || "未命名简历"}
+          </Link>
+        ) : app.resumeTitle ? (
+          <span className="inline-flex items-center gap-1.5 text-zinc-500">
+            <FileText size={12} />
+            {app.resumeTitle}
+            <span className="rounded bg-white/5 px-1.5 py-0.5 text-[10px] text-zinc-500">简历已删除</span>
+          </span>
+        ) : (
+          <span className="text-zinc-600">未关联</span>
+        )}
       </div>
 
       {expanded && <ApplicationTimeline app={app} />}

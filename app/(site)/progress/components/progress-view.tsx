@@ -7,16 +7,16 @@ import ProgressHeader, { totalOf } from "./progress-header";
 import ProgressList from "./progress-list";
 import ProgressTabs from "./progress-tabs";
 import { useProgress } from "../hooks/use-progress";
+import BindResumeDialog from "./bind-resume-dialog";
 import RecordEventDialog from "./record-event-dialog";
 import type { Application } from "@/lib/types/progress";
 
-// 页面容器：筛选与展开状态只有这里持有，其余都是无状态展示件。
-// 记录/编辑弹窗与撤销条属于投递数据层的变更入口，数据层就位前不挂——
-// 接口接上后把 onRecord/onEdit 换成打开弹窗的真实回调即可。
+// 页面容器：筛选、展开与弹窗状态只有这里持有，其余都是无状态展示件。
 export default function ProgressView() {
   const { filters, patch, items, counts, funnel, loading, error, refresh } = useProgress();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [recording, setRecording] = useState<Application | null>(null);
+  const [binding, setBinding] = useState<Application | null>(null);
 
   const toggle = useCallback((id: string) => {
     setExpandedId((prev) => (prev === id ? null : id));
@@ -25,6 +25,11 @@ export default function ProgressView() {
   // 列表只给 id，真正的记录对象在这里按 id 取出来交给弹窗
   const onRecord = useCallback(
     (id: string) => setRecording(items.find((app) => app.id === id) ?? null),
+    [items],
+  );
+
+  const onBind = useCallback(
+    (id: string) => setBinding(items.find((app) => app.id === id) ?? null),
     [items],
   );
 
@@ -50,6 +55,7 @@ export default function ProgressView() {
               expandedId={expandedId}
               onToggle={toggle}
               onRecord={onRecord}
+              onBind={onBind}
             />
           </div>
         </div>
@@ -59,6 +65,12 @@ export default function ProgressView() {
         app={recording}
         onClose={() => setRecording(null)}
         onSaved={refresh}
+      />
+
+      <BindResumeDialog
+        app={binding}
+        onClose={() => setBinding(null)}
+        onBound={refresh}
       />
     </AntdDark>
   );

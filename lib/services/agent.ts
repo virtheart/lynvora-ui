@@ -70,6 +70,21 @@ export type TurnResult = {
   balance: number;
 };
 
+/**
+ * 当前页面线索：告诉模型用户正看着哪份简历/哪个岗位。
+ *
+ * <p>ID 保持字符串：雪花 ID 超过 Number.MAX_SAFE_INTEGER，转数字会丢精度。
+ * 服务端只把它当提示，归属仍由工具按登录人校验。
+ */
+export type AgentChatContext = {
+  page?: string;
+  resumeId?: string;
+  versionNo?: number;
+  templateId?: string;
+  positionId?: string;
+  applicationId?: string;
+};
+
 export function fetchAgentModels(): Promise<AgentModel[]> {
   return api<AgentModel[]>("/agent/models");
 }
@@ -112,6 +127,8 @@ export async function streamChat(options: {
   webSearch?: boolean;
   /** 思考等级：low / medium / high / ultra */
   effort?: string | null;
+  /** 页面上下文：用户从简历/岗位页跳来时带上的线索 */
+  context?: AgentChatContext | null;
   onDelta: (text: string) => void;
   onReasoning?: (text: string) => void;
   onStep?: (step: AgentStep) => void;
@@ -128,6 +145,7 @@ export async function streamChat(options: {
       modelId: options.modelId ?? null,
       webSearch: options.webSearch ?? false,
       effort: options.effort ?? null,
+      context: options.context ?? null,
     }),
     signal: options.signal,
   });

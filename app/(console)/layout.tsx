@@ -13,20 +13,24 @@ import ConsoleSidebar, { ConsoleMobileBar } from "./components/console-sidebar";
 // 不是"进去了但数据 403"。后端每个接口另有 @SaCheckRole(admin)，这道门只负责别让人白看骨架。
 export default function ConsoleLayout({ children }: { children: React.ReactNode }) {
   return (
-    <AuthGuard loginPath="/console/login" requireAdmin forbiddenPath="/console/login">
-      <AntdDark>
-        <GlassBackground className="pointer-events-none fixed inset-0 -z-10" />
-        {/* 移动端：顶部一条菜单栏 + 扁平内容区；桌面端恢复侧栏与卡片 */}
-        <div className="flex h-dvh flex-col gap-2 p-2 lg:flex-row lg:gap-3 lg:p-3">
-          <ConsoleMobileBar />
-          <ConsoleSidebar />
-          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
-            <ContentCard>
-              <Suspense fallback={null}>{children}</Suspense>
-            </ContentCard>
-          </main>
-        </div>
-      </AntdDark>
-    </AuthGuard>
+    // AuthGuard 与侧栏都读 usePathname：动态路由（如模板编辑）预渲染时拿不到它，
+    // 包一层 Suspense 让这段留到请求时流式渲染，静态路径的外壳不受影响。
+    <Suspense fallback={null}>
+      <AuthGuard loginPath="/console/login" requireAdmin forbiddenPath="/console/login">
+        <AntdDark>
+          <GlassBackground className="pointer-events-none fixed inset-0 -z-10" />
+          {/* 移动端：顶部一条菜单栏 + 扁平内容区；桌面端恢复侧栏与卡片 */}
+          <div className="flex h-dvh flex-col gap-2 p-2 lg:flex-row lg:gap-3 lg:p-3">
+            <ConsoleMobileBar />
+            <ConsoleSidebar />
+            <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+              <ContentCard>
+                <Suspense fallback={null}>{children}</Suspense>
+              </ContentCard>
+            </main>
+          </div>
+        </AntdDark>
+      </AuthGuard>
+    </Suspense>
   );
 }

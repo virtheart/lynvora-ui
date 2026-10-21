@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Sparkles } from "lucide-react";
 import Panel from "@/components/panel";
 import { NOT_SPECIFIED } from "@/lib/types/jobs-fields";
 import { batchLabel, jobProgress, type Job } from "@/lib/types/jobs";
@@ -83,6 +84,20 @@ export default function JobDetail({ job }: { job: Job }) {
         <div className="flex w-full flex-col items-start gap-2 sm:w-auto sm:shrink-0 sm:items-end">
           <div className="flex flex-wrap items-center gap-2">
             <JobActions job={job} size="lg" />
+            <Link
+              href={{
+                pathname: "/chat",
+                query: {
+                  page: "job-detail",
+                  positionId: job.id,
+                  prompt: `针对「${job.company} · ${job.title}」（positionId=${job.id}）帮我定制一份简历：先看我的个人信息和现有简历，没记过投递就先加入求职进展，再决定新建还是改写。`,
+                },
+              }}
+              className="inline-flex items-center gap-1.5 rounded-md border border-accent/45 bg-accent/15 px-2.5 py-1 text-xs whitespace-nowrap text-white transition-colors hover:bg-accent/25"
+            >
+              <Sparkles size={13} />
+              AI 定制简历
+            </Link>
             <RecordApplicationButton positionId={job.id} />
           </div>
           <p className="text-[11px] tabular-nums text-zinc-500">

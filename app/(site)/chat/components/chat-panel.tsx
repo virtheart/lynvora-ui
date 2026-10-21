@@ -4,6 +4,7 @@ import {
   BulbOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
+  CloseOutlined,
   EditOutlined,
   HistoryOutlined,
   LinkOutlined,
@@ -38,7 +39,7 @@ import {
   Modal,
   Popover,
 } from "antd";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AntdDark from "@/components/antd-dark";
 import A2uiBox from "@/lib/a2ui/box";
@@ -50,6 +51,7 @@ import {
   fetchMessages,
   resumeChat,
   streamChat,
+  type AgentChatContext,
   type AgentConversation,
   type AgentModel,
   type AgentSource,
@@ -203,6 +205,31 @@ function parseCommands(raw: string | null | undefined): A2UICommand[] | undefine
   }
 }
 
+/** 页面上下文的一句话说明：只给用户看，不参与请求 */
+function contextLabelOf(context: AgentChatContext): string {
+  if (context.resumeId) return "简历上下文";
+  if (context.positionId) return "岗位上下文";
+  if (context.applicationId) return "投递上下文";
+  if (context.templateId) return "模板上下文";
+  return "页面上下文";
+}
+
+/** 从 URL 还原页面上下文；ID 保持字符串，雪花 ID 转数字会丢精度 */
+function contextFromQuery(query: string): AgentChatContext | null {
+  if (!query) return null;
+  const params = new URLSearchParams(query);
+  const context: AgentChatContext = {};
+  const page = params.get("page");
+  if (page) context.page = page;
+  for (const key of ["resumeId", "templateId", "positionId", "applicationId"] as const) {
+    const value = params.get(key);
+    if (value && /^\d+$/.test(value)) context[key] = value;
+  }
+  const versionNo = params.get("versionNo");
+  if (versionNo && /^\d+$/.test(versionNo)) context.versionNo = Number(versionNo);
+  return Object.keys(context).length > 0 ? context : null;
+}
+
 function groupOf(value: string | null): string {
   if (!value) return "更早";
   const date = new Date(value);
@@ -227,6 +254,8 @@ function groupOf(value: string | null): string {
  */
 export default function ChatPanel() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const queryString = searchParams.toString();
   const { ready, auth } = useAuthReady();
   const [messages, setMessages] = useState<Bubble[]>([]);
   const [status, setStatus] = useState<ChatStatus>("idle");
@@ -238,6 +267,7 @@ export default function ChatPanel() {
   const [conversations, setConversations] = useState<AgentConversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [contextDismissed, setContextDismissed] = useState(false);
   const [error, setError] = useState("");
   const [lastBalance, setLastBalance] = useState<number | null>(null);
   const senderRef = useRef<GetRef<typeof Sender>>(null);
@@ -252,6 +282,11 @@ export default function ChatPanel() {
   const maxed = effort === EFFORTS[EFFORTS.length - 1];
   const sparkRef = useRef<HTMLCanvasElement | null>(null);
   const typing = useRef({ energy: 0, strokes: 0 });
+  const autoPromptSent = useRef(false);
+  const pageContext = useMemo(
+    () => (contextDismissed ? null : contextFromQuery(queryString)),
+    [contextDismissed, queryString],
+  );
 
   useEffect(() => {
     const pending = timers.current;
@@ -379,6 +414,7 @@ export default function ChatPanel() {
             modelId: modelKey,
             webSearch,
             effort: EFFORT_VALUES[effort] ?? "medium",
+            context: pageContext,
             signal: controller.signal,
             onDelta: (chunk) =>
               patchLast((last) => ({ ...last, text: last.text + chunk })),
@@ -456,8 +492,32 @@ export default function ChatPanel() {
       reloadConversations,
       schedule,
       webSearch,
+      pageContext,
     ],
   );
+
+  // 从简历/岗位页带过来的 prompt 只自动发一次；发完把 prompt 从地址栏摘掉，
+  // 刷新不会再扣一次费。page/resumeId 等线索保留，后续追问继续带着上下文。
+  useEffect(() => {
+    if (autoPromptSent.current || !ready || !loggedIn || loading) return;
+    const params = new URLSearchParams(queryString);
+    const prompt = params.get("prompt");
+    if (!prompt) return;
+    autoPromptSent.current = true;
+    // 放到下一拍再发：发送会同步改状态，直接写进 effect 会多一轮级联渲染
+    let fired = false;
+    const timer = window.setTimeout(() => {
+      fired = true;
+      handleSubmit(prompt);
+      params.delete("prompt");
+      const rest = params.toString();
+      router.replace(rest ? `/chat?${rest}` : "/chat", { scroll: false });
+    }, 0);
+    return () => {
+      window.clearTimeout(timer);
+      if (!fired) autoPromptSent.current = false;
+    };
+  }, [ready, loggedIn, loading, queryString, handleSubmit, router]);
 
   const handleCancel = useCallback(() => {
     streamRef.current?.abort();
@@ -905,7 +965,20 @@ export default function ChatPanel() {
         resumeTurn(suspendId, approved, payload.surfaceId);
         return;
       }
-      if (payload.name === "ask") {
+      if (payload.name === "prompt") {
+        // A2UI 卡片上的「继续让 AI 改」：按钮绑定的是完整追问，直接发出去
+        const text = context.text;
+        if (typeof text === "string" && text.trim()) handleSubmit(text);
+      } else if (payload.name === "navigate") {
+        const url = context.url;
+        if (typeof url === "string" && url) {
+          if (/^https?:\/\//i.test(url)) {
+            window.open(url, "_blank", "noopener");
+          } else {
+            router.push(url);
+          }
+        }
+      } else if (payload.name === "ask") {
         const jobs = Array.isArray(context.jobs) ? context.jobs : [];
         const job = jobs[Number(context.jobIndex ?? 0)] as { label?: string } | undefined;
         if (job?.label) {
@@ -916,7 +989,7 @@ export default function ChatPanel() {
         if (typeof url === "string" && url) window.open(url, "_blank", "noopener");
       }
     },
-    [handleSubmit, resumeTurn, settleSurface],
+    [handleSubmit, resumeTurn, router, settleSurface],
   );
 
   /** 助手气泡内容：思考链 → 检索步骤 → 正文 → 卡片 → 来源 */
@@ -1124,6 +1197,24 @@ export default function ChatPanel() {
         <div
           className={`w-full max-w-3xl shrink-0 ${isEmpty ? "" : "mx-auto px-4 pb-3 sm:px-6 sm:pb-4"}`}
         >
+          {pageContext && (
+            <div className="mb-2 flex justify-center">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] text-zinc-400">
+                <RobotOutlined style={{ fontSize: 11 }} />
+                {contextLabelOf(pageContext)}
+                <span className="text-zinc-600">· AI 会参考你当前打开的页面</span>
+                <button
+                  type="button"
+                  aria-label="移除页面上下文"
+                  title="移除页面上下文"
+                  onClick={() => setContextDismissed(true)}
+                  className="ml-0.5 flex h-4 w-4 items-center justify-center rounded-full text-zinc-500 transition-colors hover:bg-white/10 hover:text-white"
+                >
+                  <CloseOutlined style={{ fontSize: 9 }} />
+                </button>
+              </span>
+            </div>
+          )}
           {sender}
           {lastBalance !== null && (
             <p className="mt-2 text-center text-[11px] text-zinc-600">

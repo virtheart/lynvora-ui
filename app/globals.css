@@ -603,3 +603,47 @@ body {
   line-height: 1.6;
   opacity: 0.9;
 }
+
+/* 简历纸面：打印时只留 210×297mm 的纸，背景色与主题色照常输出 */
+.resume-paper {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  .resume-print-page {
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  .resume-print-page .resume-paper {
+    width: 210mm !important;
+    min-height: 0 !important;
+    box-shadow: none !important;
+    margin: 0 !important;
+  }
+
+  .resume-no-print {
+    display: none !important;
+  }
+
+  .resume-block {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .resume-section-title {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+}
