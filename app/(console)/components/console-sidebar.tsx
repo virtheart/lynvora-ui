@@ -212,9 +212,12 @@ export default function ConsoleSidebar() {
         <span className="text-sm font-semibold tracking-tight text-white">Lynvora 后台</span>
       </Link>
 
-      <NavList pathname={pathname} />
+      {/* 侧栏高度由视口锁死：菜单超出时只滚这一块，logo 与账号行始终在位上 */}
+      <div className="min-h-0 flex-1 overflow-y-auto [scrollbar-color:rgba(255,255,255,0.16)_transparent] [scrollbar-width:thin]">
+        <NavList pathname={pathname} />
+      </div>
 
-      <div className="mt-auto border-t border-white/[0.06] pt-3">
+      <div className="border-t border-white/[0.06] pt-3">
         <div className="flex items-center gap-2.5 px-1">
           <UserAvatar className="h-8 w-8" iconSize={16} />
           <span className="min-w-0 flex-1 truncate text-xs text-zinc-300">
