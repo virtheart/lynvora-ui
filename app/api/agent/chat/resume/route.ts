@@ -16,7 +16,8 @@ export async function POST(request: NextRequest) {
     headers: {
       "Content-Type": request.headers.get("content-type") ?? "application/json",
       ...(authorization ? { Authorization: authorization } : {}),
-      Accept: "text/event-stream",
+      // 同 ../chat/route.ts：留出 JSON 作为错误响应格式，否则前置失败会被吞成空 500
+      Accept: "text/event-stream, application/json",
       // 关键：不要让上游压，也别让中间层改写分块
       "Accept-Encoding": "identity",
     },

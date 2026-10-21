@@ -22,7 +22,9 @@ export async function POST(request: NextRequest) {
     headers: {
       "Content-Type": request.headers.get("content-type") ?? "application/json",
       ...(authorization ? { Authorization: authorization } : {}),
-      Accept: "text/event-stream",
+      // 同时接受 JSON：建立流之前的失败（未登录、额度不足）是 JSON 信封，
+      // 只声明 text/event-stream 时后端无法序列化错误体，会变成无 body 的 500
+      Accept: "text/event-stream, application/json",
       // 关键：不要让上游压，也别让中间层改写分块
       "Accept-Encoding": "identity",
     },
