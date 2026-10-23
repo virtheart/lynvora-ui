@@ -12,13 +12,17 @@ import {
 
 /** 少数配置是有限枚举，给下拉比给自由输入靠谱（写错一个字母，发信当场失败） */
 const SELECT_OPTIONS: Record<string, { value: string; label: string }[]> = {
+  "gift.membership_unit": [
+    { value: "day", label: "天" },
+    { value: "hour", label: "小时" },
+  ],
   "mail.smtp_security": [
     { value: "ssl", label: "SSL（465 端口）" },
     { value: "starttls", label: "STARTTLS（587 端口）" },
   ],
 };
 
-const GROUP_ORDER = ["mail", "sms", "auth", "site", "payment", "search"];
+const GROUP_ORDER = ["gift", "mail", "sms", "auth", "site", "payment", "search"];
 
 /**
  * 系统配置。

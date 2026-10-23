@@ -1,7 +1,5 @@
 "use client";
 
-// 后台页是纯客户端数据页，静态外壳里没有可预渲染的内容；
-// 关掉 instant 校验，避免 Next 把整段判为「被丢弃的段」
 import { useCallback, useEffect, useState } from "react";
 import { Button, Drawer, Input, Modal, Select, Table, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
@@ -342,7 +340,7 @@ export default function OrdersView() {
             )}
 
             {detail.refund && (
-              <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+              <div className="rounded-lg hairline bg-white/[0.03] p-3">
                 <p className="text-[12px] font-medium text-white">退款单</p>
                 <dl className="mt-2 grid grid-cols-[96px_1fr] gap-y-1.5 text-[12px]">
                   <dt className="text-zinc-500">退款单号</dt>

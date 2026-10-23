@@ -18,7 +18,8 @@ export type Plan = {
 
 export type Membership = {
   id: string;
-  planId: string;
+  /** 注册赠送的会员不属于任何套餐：planId / planCode / planName 均为 null */
+  planId: string | null;
   planCode: string | null;
   planName: string | null;
   startTime: string;

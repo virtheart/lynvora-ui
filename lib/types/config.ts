@@ -31,6 +31,7 @@ export type MailTemplate = {
 
 /** 分组标题：新增分组时在这里补一行，未登记的分组按原样显示 */
 export const CONFIG_GROUP_LABEL: Record<string, string> = {
+  gift: "新人赠送",
   mail: "邮件",
   site: "站点",
   payment: "支付",
@@ -40,6 +41,7 @@ export const CONFIG_GROUP_LABEL: Record<string, string> = {
 };
 
 export const CONFIG_GROUP_HINT: Record<string, string> = {
+  gift: "新账号的会员与额度赠送；两个开关互相独立。",
   mail: "SMTP 改了下一封信就生效，不用重启服务。密码留空表示不修改。",
   site: "站点的对外信息，比如名称与备案号。",
   payment: "支付渠道的密钥；支付宝沙盒与正式环境只是网关地址和密钥不同。",

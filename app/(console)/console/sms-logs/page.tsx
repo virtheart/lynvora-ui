@@ -18,11 +18,26 @@ type SmsLogRow = {
 };
 
 const SCENE_LABEL: Record<string, string> = {
-  login: "登录",
-  bind: "绑定",
-  unbind: "解绑",
-  password_reset: "密码重置",
+  login: "登录验证码",
+  bind: "绑定验证码",
+  unbind: "解绑验证码",
+  password_reset: "密码重置验证码",
+  membership_expire: "会员到期提醒",
+  membership_activated: "会员开通通知",
+  credit_purchased: "额度充值通知",
+  refund_completed: "退款完成通知",
 };
+
+/** 日志时间按固定格式对齐，宽度可控，也不受浏览器区域设置影响 */
+function formatTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} `
+    + `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
 
 /** 短信发送记录：每封短信无论成败都留痕，可按手机号查 */
 export default function SmsLogsPage() {
@@ -82,16 +97,19 @@ export default function SmsLogsPage() {
         dataSource={rows}
         pagination={{ current: page, total, pageSize: 20, onChange: setPage, showSizeChanger: false }}
         columns={[
-          { title: "时间", dataIndex: "createTime", width: 160, render: (v: string) => new Date(v).toLocaleString("zh-CN") },
+          { title: "时间", dataIndex: "createTime", width: 190, render: (v: string) => formatTime(v) },
           { title: "手机号", dataIndex: "phone", width: 130 },
-          { title: "场景", dataIndex: "scene", width: 100, render: (v: string) => SCENE_LABEL[v] ?? v },
-          { title: "模板", dataIndex: "templateCode", width: 150 },
-          { title: "IP", dataIndex: "ip", width: 140 },
+          { title: "场景", dataIndex: "scene", width: 140, render: (v: string) => SCENE_LABEL[v] ?? v },
+          { title: "模板", dataIndex: "templateCode", width: 160 },
+          { title: "IP", dataIndex: "ip", width: 140, render: (v: string | null) => v || "—" },
           { title: "结果", dataIndex: "success", width: 90, render: (v: number) => (v === 1 ? "成功" : "失败") },
           { title: "失败原因", dataIndex: "errorMsg" },
         ]}
-        scroll={{ x: 800 }}
+        scroll={{ x: 900 }}
       />
+      <p className="mt-2 text-[11px] text-zinc-500">
+        系统通知短信由平台触发，没有请求来源，IP 一栏为空；只有用户自己请求的验证码才有 IP。
+      </p>
       </Panel>
     </div>
   );
