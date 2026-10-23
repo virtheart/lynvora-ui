@@ -217,7 +217,7 @@ export default function ConsoleResumeTemplateEditorPage() {
               </h1>
               {server && (
                 <Tag
-                  bordered={false}
+                  variant="filled"
                   color={server.status === 1 ? "success" : server.status === 2 ? "warning" : "default"}
                   className="!me-0"
                 >
@@ -225,7 +225,7 @@ export default function ConsoleResumeTemplateEditorPage() {
                 </Tag>
               )}
               {server?.draftPending && (
-                <Tag bordered={false} color="gold" className="!me-0">
+                <Tag variant="filled" color="gold" className="!me-0">
                   有未发布修改
                 </Tag>
               )}
@@ -292,7 +292,7 @@ export default function ConsoleResumeTemplateEditorPage() {
                   <h2 className="text-sm font-semibold text-white">示例预览</h2>
                   <p className="mt-0.5 text-[11px] text-zinc-500">A4 · 210×297mm · 固定示例数据</p>
                 </div>
-                <Tag bordered={false} className="!me-0">
+                <Tag variant="filled" className="!me-0">
                   {meta.tier === "free" ? "免费" : "会员"}
                 </Tag>
               </div>

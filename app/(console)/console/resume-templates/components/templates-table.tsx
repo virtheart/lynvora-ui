@@ -64,7 +64,7 @@ export default function TemplatesTable({
           return (
             <tr key={row.id}>
               <td className={cell}>
-                <div className="w-fit overflow-hidden rounded-md border border-white/10 bg-white shadow-[0_8px_20px_rgba(0,0,0,0.35)]">
+                <div className="w-fit overflow-hidden rounded-md bg-white shadow-[0_8px_20px_rgba(0,0,0,0.35)]">
                   <ScaledResumePaper
                     scale={0.13}
                     data={RESUME_SAMPLE_DATA}
@@ -78,7 +78,7 @@ export default function TemplatesTable({
                 <div className="flex items-center gap-2 text-white">
                   {row.name}
                   {row.recommended && (
-                    <Tag bordered={false} color="gold" className="!me-0">
+                    <Tag variant="filled" color="gold" className="!me-0">
                       <Star size={10} className="mb-0.5 inline" /> 推荐
                     </Tag>
                   )}
@@ -91,13 +91,13 @@ export default function TemplatesTable({
               </td>
               <td className={`${cell} text-zinc-300`}>{row.categoryName ?? row.categoryCode}</td>
               <td className={cell}>
-                <Tag bordered={false} color={row.tier === "free" ? "default" : "blue"} className="!me-0">
+                <Tag variant="filled" color={row.tier === "free" ? "default" : "blue"} className="!me-0">
                   {row.tier === "free" ? "免费" : "会员"}
                 </Tag>
               </td>
               <td className={cell}>
                 <Tag
-                  bordered={false}
+                  variant="filled"
                   color={row.status === 1 ? "success" : row.status === 2 ? "warning" : "default"}
                   className="!me-0"
                 >

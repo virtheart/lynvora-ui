@@ -198,7 +198,7 @@ export default function ResumeEditorView() {
               </>
             )}
             {detail.draftDirty && (
-              <Tag bordered={false} className="!m-0 !bg-amber-400/10 !text-[10px] !text-amber-300">
+              <Tag variant="filled" className="!m-0 !bg-amber-400/10 !text-[10px] !text-amber-300">
                 草稿未存版本
               </Tag>
             )}
@@ -297,6 +297,7 @@ export default function ResumeEditorView() {
               {mobileView === "preview" && (
                 <div className="xl:hidden">
                   <EditorPreview
+                    fit
                     data={data}
                     presentation={presentation}
                     snapshot={detail.templateSnapshot}
@@ -306,7 +307,9 @@ export default function ResumeEditorView() {
               )}
             </div>
 
-            <aside className="hidden w-[430px] shrink-0 self-start xl:block">
+            {/* 预览栏宽决定纸面能放到多大：468px 装得下 50%（397px），
+                1440 以上放到 640px 才装得下 75%（595px），再宽就挤掉左侧表单了 */}
+            <aside className="hidden w-[468px] shrink-0 self-start xl:block min-[1440px]:w-[640px]">
               <div className="sticky top-[68px]">
                 <EditorPreview
                   data={data}

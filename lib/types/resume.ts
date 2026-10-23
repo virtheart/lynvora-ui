@@ -409,7 +409,7 @@ export function defaultTemplateConfig(): ResumeTemplateConfig {
   return {
     layout: "single",
     layoutConfig: { sidebarWidth: 32, sidebarSections: ["skills", "certificates"] },
-    page: { marginTop: 14, marginBottom: 14, marginLeft: 16, marginRight: 16 },
+    page: { marginTop: 10, marginBottom: 10, marginLeft: 10, marginRight: 10 },
     theme: {
       accent: "#1F4E79",
       text: "#1F2937",

@@ -106,10 +106,10 @@ export default function TemplateMetaForm({
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="封面" hint="可选，jpg / png / webp，≤5MB；不上传时列表用实时缩略预览">
           <div className="flex items-start gap-3">
-            <div className="flex h-[104px] w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-white/[0.04]">
+            <div className="flex h-[104px] w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg hairline bg-white/[0.04]">
               {meta.coverUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element -- 签名 URL 域名由部署环境决定
-                <img src={meta.coverUrl} alt="模板封面" className="h-full w-full object-cover" />
+                <img src={meta.coverUrl} alt="模板封面" className="img-outline h-full w-full object-cover" />
               ) : (
                 <ImagePlus size={20} className="text-zinc-500" />
               )}

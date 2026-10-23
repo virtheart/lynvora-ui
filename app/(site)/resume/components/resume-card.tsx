@@ -35,7 +35,7 @@ export default function ResumeCard({
   };
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition-colors hover:border-white/20">
+    <article className="group flex flex-col overflow-hidden rounded-xl hairline-lift bg-white/[0.03] transition-colors ">
       <Link
         href={`/resume/${item.id}`}
         className="flex justify-center bg-zinc-900/40 px-4 pt-4 pb-3"
@@ -81,13 +81,14 @@ export default function ResumeCard({
               size="small"
               type="text"
               aria-label="更多操作"
+              className="hit-area-sm"
               icon={<MoreHorizontal size={15} />}
             />
           </Dropdown>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] text-zinc-500">
-          <Tag bordered={false} className="!m-0 !bg-white/[0.04] !px-1.5 !text-[10px] !text-zinc-400">
+          <Tag variant="filled" className="!m-0 !bg-white/[0.04] !px-1.5 !text-[10px] !text-zinc-400">
             {item.templateName}
           </Tag>
           <span>v{item.versionCount}</span>
@@ -103,7 +104,7 @@ export default function ResumeCard({
         <div className="mt-auto flex items-center gap-1 border-t border-white/[0.06] pt-2">
           <Link
             href={`/resume/${item.id}`}
-            className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="press inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-2 py-1 text-xs text-zinc-300 transition-colors hover:bg-white/[0.06] hover:text-white"
           >
             <PenLine size={13} />
             编辑
@@ -120,7 +121,7 @@ export default function ResumeCard({
                 },
               }}
               aria-label="让 AI 修改"
-              className="flex h-6 w-6 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+              className="press hit-area-sm flex h-6 w-6 items-center justify-center rounded-md text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
             >
               <Sparkles size={13} />
             </Link>
@@ -130,6 +131,7 @@ export default function ResumeCard({
               size="small"
               type="text"
               aria-label="预览"
+              className="hit-area-sm"
               icon={<Printer size={13} />}
               onClick={() => window.open(`/resume/${item.id}/preview`, "_blank", "noopener")}
             />
@@ -139,6 +141,7 @@ export default function ResumeCard({
               size="small"
               type="text"
               aria-label="版本历史"
+              className="hit-area-sm"
               icon={<History size={13} />}
               onClick={onVersions}
             />

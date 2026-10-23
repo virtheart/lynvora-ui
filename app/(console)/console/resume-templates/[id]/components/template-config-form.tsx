@@ -67,7 +67,7 @@ export default function TemplateConfigForm({
                 min={10}
                 max={22}
                 className="w-full"
-                onChange={(value) => patchPage({ marginTop: value ?? 14 })}
+                onChange={(value) => patchPage({ marginTop: value ?? 10 })}
               />
             </Field>
             <Field label="下边距（mm）">
@@ -76,7 +76,7 @@ export default function TemplateConfigForm({
                 min={10}
                 max={22}
                 className="w-full"
-                onChange={(value) => patchPage({ marginBottom: value ?? 14 })}
+                onChange={(value) => patchPage({ marginBottom: value ?? 10 })}
               />
             </Field>
             <Field label="左边距（mm）">
@@ -85,7 +85,7 @@ export default function TemplateConfigForm({
                 min={10}
                 max={22}
                 className="w-full"
-                onChange={(value) => patchPage({ marginLeft: value ?? 16 })}
+                onChange={(value) => patchPage({ marginLeft: value ?? 10 })}
               />
             </Field>
             <Field label="右边距（mm）">
@@ -94,14 +94,14 @@ export default function TemplateConfigForm({
                 min={10}
                 max={22}
                 className="w-full"
-                onChange={(value) => patchPage({ marginRight: value ?? 16 })}
+                onChange={(value) => patchPage({ marginRight: value ?? 10 })}
               />
             </Field>
           </div>
         </div>
 
         {sidebar && (
-          <div className="grid gap-4 rounded-lg border border-white/[0.06] bg-white/[0.02] p-3 md:grid-cols-2">
+          <div className="grid gap-4 rounded-lg hairline-faint bg-white/[0.02] p-3 md:grid-cols-2">
             <Field label="信息栏宽度（%）" hint="28–38，主栏自动占剩余宽度">
               <InputNumber
                 value={config.layoutConfig.sidebarWidth ?? 32}
@@ -238,7 +238,7 @@ export default function TemplateConfigForm({
           {config.sections.map((section, index) => (
             <div
               key={section.key}
-              className="flex flex-wrap items-center gap-2 rounded-lg border border-white/[0.06] bg-white/[0.02] px-2.5 py-2"
+              className="flex flex-wrap items-center gap-2 rounded-lg hairline-faint bg-white/[0.02] px-2.5 py-2"
             >
               <span className="w-24 shrink-0 text-xs text-zinc-500">
                 {RESUME_SECTION_LABELS[section.key]}

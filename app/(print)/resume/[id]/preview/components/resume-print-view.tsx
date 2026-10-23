@@ -4,9 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Button, Tag } from "antd";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, Download, Printer } from "lucide-react";
 import AntdDark from "@/components/antd-dark";
-import ResumePaper from "@/components/resume/resume-paper";
+import ResumePaper, { FitPaperFrame } from "@/components/resume/resume-paper";
 import { ApiError } from "@/lib/http";
 import { fetchResume, fetchResumeVersion } from "@/lib/services/resume";
 import type {
@@ -42,6 +42,8 @@ export default function ResumePrintView() {
   const [error, setError] = useState("");
   const [needLogin, setNeedLogin] = useState(false);
   const [pages, setPages] = useState(1);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState("");
   const boxRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -107,6 +109,40 @@ export default function ResumePrintView() {
     return () => cancelAnimationFrame(frame);
   }, [preview, measure]);
 
+  /**
+   * 直接生成 PDF：只截纸面本身，工具栏与分页线都是纸面外的兄弟节点。
+   * 照片走 OSS 签名地址，必须开 useCORS；失败时退回浏览器打印，不把用户堵死。
+   */
+  const savePdf = useCallback(async () => {
+    const paper = boxRef.current?.querySelector<HTMLElement>(".resume-paper");
+    if (!paper || !preview) return;
+    setExporting(true);
+    setExportError("");
+    try {
+      const html2pdf = (await import("html2pdf.js")).default;
+      const filename = `${preview.title.replace(/[\\/:*?"<>|]/g, "_").trim() || "简历"}.pdf`;
+      await html2pdf()
+        .set({
+          margin: 0,
+          filename,
+          image: { type: "jpeg", quality: 0.98 },
+          html2canvas: {
+            scale: 2,
+            useCORS: true,
+            backgroundColor: "#ffffff",
+            logging: false,
+          },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+        })
+        .from(paper)
+        .save();
+    } catch {
+      setExportError("PDF 生成失败，请改用「打印」后在系统对话框里另存为 PDF。");
+    } finally {
+      setExporting(false);
+    }
+  }, [preview]);
+
   if (loading) {
     return (
       <p className="flex min-h-dvh items-center justify-center text-xs text-zinc-400">
@@ -149,7 +185,7 @@ export default function ResumePrintView() {
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium text-white">{preview.title}</p>
             <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-zinc-500">
-              <Tag bordered={false} className="!m-0 !bg-white/[0.06] !px-1.5 !text-[10px] !text-zinc-400">
+              <Tag variant="filled" className="!m-0 !bg-white/[0.06] !px-1.5 !text-[10px] !text-zinc-400">
                 {preview.versionLabel}
               </Tag>
               <span>{pages} 页</span>
@@ -162,15 +198,30 @@ export default function ResumePrintView() {
             </p>
           )}
 
-          <Button type="primary" icon={<Printer size={14} />} onClick={() => window.print()}>
-            打印 / 另存为 PDF
+          <Button icon={<Printer size={14} />} onClick={() => window.print()}>
+            打印
           </Button>
+          <Button
+            type="primary"
+            icon={<Download size={14} />}
+            loading={exporting}
+            onClick={() => void savePdf()}
+          >
+            保存为 PDF
+          </Button>
+
+          {exportError && (
+            <p className="w-full text-right text-[11px] text-rose-300">{exportError}</p>
+          )}
         </div>
       </div>
 
-      <main className="resume-print-page overflow-x-auto px-4 py-6 print:overflow-visible print:p-0">
-        <div className="mx-auto w-[210mm] bg-white shadow-[0_18px_60px_rgba(0,0,0,0.5)] print:shadow-none">
-          <div ref={boxRef} className="relative">
+      <main className="resume-print-page px-4 py-6 print:p-0">
+        <FitPaperFrame
+          className="resume-fit-frame mx-auto w-full max-w-[210mm]"
+          boxClassName="shadow-[0_18px_60px_rgba(0,0,0,0.5)] print:shadow-none"
+        >
+          <div ref={boxRef} className="relative bg-white">
             <ResumePaper
               data={preview.data}
               presentation={preview.presentation}
@@ -190,7 +241,7 @@ export default function ResumePrintView() {
               </div>
             ))}
           </div>
-        </div>
+        </FitPaperFrame>
       </main>
     </AntdDark>
   );

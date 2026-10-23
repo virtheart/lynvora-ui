@@ -121,7 +121,7 @@ export default function VersionHistoryDrawer({
           版本历史
         </span>
       }
-      width={430}
+      size={430}
     >
       <div className="flex h-full flex-col gap-3">
         {draftDirty && editable && (
@@ -140,7 +140,7 @@ export default function VersionHistoryDrawer({
         )}
 
         {limitReached && (
-          <p className="rounded-lg border border-white/10 bg-white/[0.03] p-2.5 text-[11px] leading-5 text-zinc-500">
+          <p className="rounded-lg hairline bg-white/[0.03] p-2.5 text-[11px] leading-5 text-zinc-500">
             免费版最多保存 {quota?.versionLimit} 个版本。已有版本仍可查看和回退，升级会员后版本不限。
           </p>
         )}
@@ -170,11 +170,11 @@ export default function VersionHistoryDrawer({
               </span>
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <Tag bordered={false} className={`!m-0 !text-[10px] ${CHANGE_TONE[item.changeType]}`}>
+                  <Tag variant="filled" className={`!m-0 !text-[10px] ${CHANGE_TONE[item.changeType]}`}>
                     {RESUME_CHANGE_LABELS[item.changeType]}
                   </Tag>
                   {item.latest && (
-                    <Tag bordered={false} className="!m-0 !bg-white/10 !text-[10px] !text-zinc-200">
+                    <Tag variant="filled" className="!m-0 !bg-white/10 !text-[10px] !text-zinc-200">
                       最新
                     </Tag>
                   )}

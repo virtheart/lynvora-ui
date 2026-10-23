@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button, Modal, Segmented, Tag } from "antd";
-import { ScaledResumePaper } from "@/components/resume/resume-paper";
+import ResumePaper, { FitPaperFrame } from "@/components/resume/resume-paper";
 import { RESUME_SAMPLE_DATA } from "@/lib/resume-sample";
 import {
   RESUME_SECTION_LABELS,
@@ -45,11 +45,11 @@ export default function TemplatePreviewDialog({
       title={
         <span className="flex items-center gap-2">
           {template.name}
-          <Tag bordered={false} className="!m-0 !bg-white/[0.06] !text-[10px] !text-zinc-400">
+          <Tag variant="filled" className="!m-0 !bg-white/[0.06] !text-[10px] !text-zinc-400">
             {layoutLabel(template.config.layout)}
           </Tag>
           <Tag
-            bordered={false}
+            variant="filled"
             className={`!m-0 !text-[10px] ${
               template.tier === "member"
                 ? "!bg-amber-400/10 !text-amber-300"
@@ -90,21 +90,22 @@ export default function TemplatePreviewDialog({
           {source === "mine" && profileLoading && (
             <p className="text-[11px] text-zinc-500">正在读取个人信息…</p>
           )}
-          <div className="max-w-full overflow-auto rounded-sm shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
-            <ScaledResumePaper
-              scale={0.5}
-              data={data}
-              presentation={presentation}
-              snapshot={{
-                templateId: template.id,
-                code: template.code,
-                name: template.name,
-                version: 1,
-                config: template.config,
-              }}
-              photoUrl={source === "mine" ? undefined : null}
-              placeholderPhoto={source === "sample"}
-            />
+          <div className="w-full">
+            <FitPaperFrame maxScale={0.5} boxClassName="rounded-sm shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
+              <ResumePaper
+                data={data}
+                presentation={presentation}
+                snapshot={{
+                  templateId: template.id,
+                  code: template.code,
+                  name: template.name,
+                  version: 1,
+                  config: template.config,
+                }}
+                photoUrl={source === "mine" ? undefined : null}
+                placeholderPhoto={source === "sample"}
+              />
+            </FitPaperFrame>
           </div>
         </div>
 

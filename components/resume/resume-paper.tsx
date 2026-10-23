@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { UserRound } from "lucide-react";
 import {
   RESUME_SECTION_KEYS,
@@ -147,6 +147,73 @@ export function ScaledResumePaper({
   );
 }
 
+const PAPER_WIDTH_PX = (210 * 96) / 25.4;
+
+/**
+ * 窄屏适配：按容器宽度把 210mm 纸面等比缩到可见范围内，纸面排版本身不变。
+ * 只作用于屏幕；打印时由 globals.css 去掉缩放、恢复真实 A4。
+ */
+export function FitPaperFrame({
+  maxScale = 1,
+  className = "w-full",
+  boxClassName = "",
+  children,
+}: {
+  maxScale?: number;
+  className?: string;
+  boxClassName?: string;
+  children: ReactNode;
+}) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<{ scale: number; height: number } | null>(null);
+
+  useEffect(() => {
+    const frame = frameRef.current;
+    const content = contentRef.current;
+    if (!frame || !content) return;
+    const update = () => {
+      const scale = Math.min(maxScale, frame.clientWidth / PAPER_WIDTH_PX);
+      const height = Math.ceil(content.scrollHeight * scale);
+      setFit((prev) =>
+        prev && Math.abs(prev.scale - scale) < 0.001 && Math.abs(prev.height - height) <= 1
+          ? prev
+          : { scale, height },
+      );
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(frame);
+    observer.observe(content);
+    void document.fonts?.ready.then(update).catch(() => {});
+    return () => observer.disconnect();
+  }, [maxScale]);
+
+  return (
+    <div ref={frameRef} className={className}>
+      <div
+        className={`resume-fit-box mx-auto overflow-hidden ${boxClassName}`}
+        style={{
+          width: fit ? `${210 * fit.scale}mm` : 0,
+          height: fit ? `${fit.height}px` : 0,
+        }}
+      >
+        <div
+          ref={contentRef}
+          style={{
+            width: "210mm",
+            transform: `scale(${fit?.scale ?? 0})`,
+            transformOrigin: "top left",
+            visibility: fit ? "visible" : "hidden",
+          }}
+        >
+          {children}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function Header({
   data,
   config,
@@ -273,7 +340,7 @@ function Photo({
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element -- 签名 URL 的域名是部署变量，见 user-avatar 的说明
-        <img src={src} alt={placeholder ? "" : "照片"} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <img src={src} alt={placeholder ? "" : "照片"} className="img-outline-light" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
       ) : (
         <UserRound size={circle ? 30 : 34} style={{ color: band ? "rgba(255,255,255,0.75)" : mutedColor }} />
       )}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Button, Modal, Tag } from "antd";
-import { ScaledResumePaper } from "@/components/resume/resume-paper";
+import ResumePaper, { FitPaperFrame } from "@/components/resume/resume-paper";
 import { fetchResumeTemplates } from "@/lib/services/resume";
 import {
   layoutLabel,
@@ -122,7 +122,7 @@ export default function TemplatePickerDialog({
                   <span className="flex items-center gap-1.5">
                     <span className="truncate text-xs text-zinc-200">{template.name}</span>
                     {template.id === currentTemplateId && (
-                      <Tag bordered={false} className="!m-0 !bg-white/10 !text-[9px] !text-zinc-400">
+                      <Tag variant="filled" className="!m-0 !bg-white/10 !text-[9px] !text-zinc-400">
                         当前
                       </Tag>
                     )}
@@ -144,20 +144,21 @@ export default function TemplatePickerDialog({
                 <span>{current.description ?? "适合通用求职场景。"}</span>
                 {!current.usable && <span className="text-amber-300">会员模板</span>}
               </div>
-              <div className="max-h-[58vh] max-w-full overflow-auto rounded-sm shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
-                <ScaledResumePaper
-                  scale={0.46}
-                  data={data}
-                  presentation={presentation}
-                  snapshot={{
-                    templateId: current.id,
-                    code: current.code,
-                    name: current.name,
-                    version: 1,
-                    config: current.config,
-                  }}
-                  photoUrl={photoUrl}
-                />
+              <div className="max-h-[58vh] w-full overflow-auto">
+                <FitPaperFrame maxScale={0.46} boxClassName="rounded-sm shadow-[0_12px_40px_rgba(0,0,0,0.45)]">
+                  <ResumePaper
+                    data={data}
+                    presentation={presentation}
+                    snapshot={{
+                      templateId: current.id,
+                      code: current.code,
+                      name: current.name,
+                      version: 1,
+                      config: current.config,
+                    }}
+                    photoUrl={photoUrl}
+                  />
+                </FitPaperFrame>
               </div>
             </>
           ) : (

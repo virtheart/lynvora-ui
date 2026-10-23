@@ -21,7 +21,7 @@ export default function TemplateCard({
   onUse: () => void;
 }) {
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] transition-colors hover:border-white/20">
+    <article className="group flex flex-col overflow-hidden rounded-xl hairline-lift bg-white/[0.03] transition-colors ">
       <button
         type="button"
         onClick={onPreview}
@@ -54,7 +54,7 @@ export default function TemplateCard({
             </p>
           </div>
           {template.recommended && (
-            <Tag bordered={false} className="!m-0 !bg-accent/15 !text-[10px] !text-accent">
+            <Tag variant="filled" className="!m-0 !bg-accent/15 !text-[10px] !text-accent">
               推荐
             </Tag>
           )}
@@ -65,7 +65,7 @@ export default function TemplateCard({
           <span aria-hidden>·</span>
           <span>{layoutLabel(template.config.layout)}</span>
           <Tag
-            bordered={false}
+            variant="filled"
             className={`!m-0 !text-[10px] ${
               template.tier === "member"
                 ? "!bg-amber-400/10 !text-amber-300"

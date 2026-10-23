@@ -132,7 +132,7 @@ export default function CreateResumeDialog({
                   <span>{item.name}</span>
                   <span className="text-[10px] text-zinc-500">{item.categoryName ?? ""}</span>
                   {item.tier === "member" && (
-                    <Tag bordered={false} className="!m-0 !bg-amber-400/10 !text-[10px] !text-amber-300">
+                    <Tag variant="filled" className="!m-0 !bg-amber-400/10 !text-[10px] !text-amber-300">
                       会员
                     </Tag>
                   )}
