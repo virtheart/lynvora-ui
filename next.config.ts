@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 
 /**
  * 后端地址：/api 这一跳由 Next 自己转，不依赖站点前面的反向代理——站点只把域名指到本服务，
@@ -13,6 +14,12 @@ const nextConfig: NextConfig = {
   output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // 后台与个人中心的整片页面都在客户端登录门之后，校验渲染时登录态未就绪、
+    // 页面段必然被丢弃；且这些页面是客户端组件，不能就地导出 instant=false。
+    // 改为只校验显式声明了 instant 的段，需要时在具体页面 opt-in。
+    instantInsights: { validationLevel: "manual-warning" },
+  },
   allowedDevOrigins: ['lynvora.virtheart.com', '127.0.0.1', 'localhost'],
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${API_PROXY_TARGET}/:path*` }];
@@ -27,4 +34,13 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  // 构建期不打印 Sentry 自己的日志，正常构建应该只有 Next 的输出
+  silent: true,
+  // 关掉构建遥测：这是自建实例，不需要往 sentry.io 报构建信息
+  telemetry: false,
+  // 没有 auth token，也不打算把 source map 传到服务端，所以连生成都省掉：
+  // 留在产物里的 .map 只会把源码随静态资源一起暴露出去
+  sourcemaps: { disable: true },
+  // 自建实例不经过广告拦截名单，不需要 /monitoring 隧道
+});
