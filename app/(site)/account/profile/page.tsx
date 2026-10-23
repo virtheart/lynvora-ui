@@ -1,15 +1,23 @@
 "use client";
 
-import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
+import { CameraOutlined, MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
 import { Button, Form, Input, InputNumber, Progress, Select } from "antd";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import AntdDark from "@/components/antd-dark";
 import PageHeader from "../../components/page-header";
+import UserAvatar from "../../components/user-avatar";
+import HonorList from "./components/honor-list";
+import { updateUser, useCurrentUser } from "@/lib/services/auth";
+import { fetchRegions } from "@/lib/services/dict";
 import {
   fetchProfile,
   updateProfile,
+  uploadProfileAvatar,
   type UserProfile,
 } from "@/lib/services/profile";
+import { cityGroups, type SelectGroup } from "@/lib/types/dict";
+
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 
 function Section({ title, hint }: { title: string; hint: string }) {
   return (
@@ -24,26 +32,36 @@ function Section({ title, hint }: { title: string; hint: string }) {
  * 个人信息。表单是「整段提交」语义：教育/经历/技能都在前端列表里编辑，
  * 保存时一次 PUT 覆盖对应段——服务端不猜哪条是新增、哪条是修改。
  *
- * <p>AI 在会话里改资料走的是另一条路（确认卡片 → /agent/actions/{id}/apply），
+ * <p>AI 在会话里改资料走的是另一条路（确认卡片 → /api/agent/chat/resume），
  * 这里是用户自己的编辑入口，本人操作即授权。
  */
 export default function ProfilePage() {
   const [form] = Form.useForm();
+  const user = useCurrentUser();
+  const avatarInputRef = useRef<HTMLInputElement>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [cityGroupsOptions, setCityGroupsOptions] = useState<SelectGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [tip, setTip] = useState("");
   const [error, setError] = useState("");
 
   const load = useCallback(async () => {
     try {
-      const data = await fetchProfile();
+      const [data, regions] = await Promise.all([
+        fetchProfile(),
+        fetchRegions().catch(() => []),
+      ]);
       setProfile(data);
+      setCityGroupsOptions(cityGroups(regions));
       form.setFieldsValue({
         ...data,
         educations: data.educations.length ? data.educations : [{}],
         experiences: data.experiences.length ? data.experiences : [{}],
         skills: data.skills.length ? data.skills : [{}],
+        awards: data.awards.length ? data.awards : [{}],
+        certificates: data.certificates.length ? data.certificates : [{}],
       });
       setError("");
     } catch (cause) {
@@ -59,6 +77,31 @@ export default function ProfilePage() {
       await load();
     })();
   }, [load]);
+
+  const onAvatarPick = async (file: File | undefined) => {
+    if (!file) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      setError("照片只支持 jpg、png、webp。");
+      return;
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      setError("照片不能超过 2MB。");
+      return;
+    }
+    setUploadingAvatar(true);
+    setError("");
+    setTip("");
+    try {
+      const { url } = await uploadProfileAvatar(file);
+      updateUser({ avatarUrl: url });
+      setTip("照片已更新。");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "照片上传失败");
+    } finally {
+      setUploadingAvatar(false);
+      if (avatarInputRef.current) avatarInputRef.current.value = "";
+    }
+  };
 
   const onFinish = async (values: Record<string, unknown>) => {
     setSaving(true);
@@ -76,7 +119,10 @@ export default function ProfilePage() {
         realName: values.realName as string,
         phone: values.phone as string,
         email: values.email as string,
-        jobStatus: values.jobStatus as string,
+        wechatId: values.wechatId as string,
+        qq: values.qq as string,
+        cityCode: (values.cityCode as string) ?? "",
+        jobStatus: (values.jobStatus as string) ?? "",
         graduationYear: values.graduationYear as number,
         targetRole: values.targetRole as string,
         targetCity: values.targetCity as string,
@@ -85,6 +131,8 @@ export default function ProfilePage() {
         educations: cleanArray(values.educations) as UserProfile["educations"],
         experiences: cleanArray(values.experiences) as UserProfile["experiences"],
         skills: cleanArray(values.skills) as UserProfile["skills"],
+        awards: cleanArray(values.awards) as UserProfile["awards"],
+        certificates: cleanArray(values.certificates) as UserProfile["certificates"],
       });
       setProfile(next);
       setTip("已保存。下次对话会直接使用这些信息，不用再重复介绍。");
@@ -101,11 +149,44 @@ export default function ProfilePage() {
       <PageHeader
         eyebrow="Account / Profile"
         title="个人信息"
-        description="补齐学历、经历与技能，AI 推荐岗位和改简历时会直接使用"
+        description="补齐学历、经历、技能、荣誉与证书，AI 推荐岗位和改简历时会直接使用"
       />
 
+      <div className="rounded-xl hairline bg-white/[0.03] p-4">
+        <div className="flex flex-wrap items-center gap-4">
+          <UserAvatar
+            key={user?.avatarUrl ?? "no-avatar"}
+            className="h-16 w-16"
+            iconSize={26}
+          />
+          <div className="min-w-0">
+            <div className="text-sm text-zinc-100">个人照片（账号头像）</div>
+            <div className="mt-0.5 text-[11.5px] text-zinc-500">
+              支持 jpg、png、webp，2MB 以内；简历里的证件照在简历编辑器中单独上传
+            </div>
+            <div className="mt-2">
+              <input
+                ref={avatarInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                className="hidden"
+                onChange={(event) => void onAvatarPick(event.target.files?.[0])}
+              />
+              <Button
+                size="small"
+                icon={<CameraOutlined />}
+                loading={uploadingAvatar}
+                onClick={() => avatarInputRef.current?.click()}
+              >
+                上传照片
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {profile && (
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+        <div className="rounded-xl hairline bg-white/[0.03] p-4">
           <div className="flex flex-wrap items-center gap-4">
             <Progress
               type="circle"
@@ -130,23 +211,41 @@ export default function ProfilePage() {
 
       {/* 卡片外观放外层 div：antd 的 :where(.css-xxx).ant-form{padding:0} 与 Tailwind 同特异性，
           运行时注入的顺序又在 Tailwind 之后，写在 <Form> 上的内边距会被它吃掉（此前表单贴边就是这么来的）。 */}
-      <div className="@container rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:p-5">
+      <div className="@container rounded-xl hairline bg-white/[0.03] p-4 sm:p-5">
       <Form
         form={form}
         layout="vertical"
         onFinish={onFinish}
         disabled={loading}
       >
-        <Section title="基本信息" hint="姓名、联系方式与当前身份" />
+        <Section
+          title="基本信息"
+          hint="姓名、联系方式与当前身份。手机号、邮箱、微信号、QQ 号是简历上给 HR 看的联系方式；接收站内信、到期提醒与退款通知的绑定在「账号与安全」里设置，两者互不影响。"
+        />
         <div className="grid grid-cols-1 gap-x-4 @lg:grid-cols-2 @4xl:grid-cols-3">
           <Form.Item label="姓名" name="realName">
             <Input placeholder="张三" />
+          </Form.Item>
+          <Form.Item label="所在城市" name="cityCode" extra="简历抬头显示的城市">
+            <Select
+              allowClear
+              showSearch
+              optionFilterProp="label"
+              placeholder="选择城市"
+              options={cityGroupsOptions}
+            />
           </Form.Item>
           <Form.Item label="手机号" name="phone">
             <Input placeholder="用于 HR 联系" />
           </Form.Item>
           <Form.Item label="邮箱" name="email">
             <Input placeholder="name@example.com" />
+          </Form.Item>
+          <Form.Item label="微信号" name="wechatId">
+            <Input placeholder="HR 联系用，可留空" />
+          </Form.Item>
+          <Form.Item label="QQ 号" name="qq">
+            <Input placeholder="HR 联系用，可留空" />
           </Form.Item>
           <Form.Item label="求职身份" name="jobStatus">
             <Select
@@ -161,7 +260,7 @@ export default function ProfilePage() {
           <Form.Item label="目标岗位" name="targetRole">
             <Input placeholder="产品经理 / 后端开发" />
           </Form.Item>
-          <Form.Item label="期望城市" name="targetCity">
+          <Form.Item label="期望城市" name="targetCity" extra="想投的城市">
             <Input placeholder="上海" />
           </Form.Item>
           <Form.Item label="期望薪资" name="expectedSalary">
@@ -177,7 +276,7 @@ export default function ProfilePage() {
           {(fields, { add, remove }) => (
             <>
               {fields.map((field, index) => (
-                <div key={field.key} className="mb-3 rounded-lg border border-white/5 p-3">
+                <div key={field.key} className="mb-3 rounded-lg hairline-faint p-3">
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-xs text-zinc-500">教育经历 {index + 1}</span>
                     {fields.length > 1 && (
@@ -226,7 +325,7 @@ export default function ProfilePage() {
           {(fields, { add, remove }) => (
             <>
               {fields.map((field, index) => (
-                <div key={field.key} className="mb-3 rounded-lg border border-white/5 p-3">
+                <div key={field.key} className="mb-3 rounded-lg hairline-faint p-3">
                   <div className="mb-2 flex items-center justify-between">
                     <span className="text-xs text-zinc-500">经历 {index + 1}</span>
                     {fields.length > 1 && (
@@ -269,7 +368,7 @@ export default function ProfilePage() {
         </Form.List>
 
         <div className="mt-6">
-          <Section title="技能" hint="工具、语言、证书都可以，等级 1-5" />
+          <Section title="技能" hint="工具、语言等，等级 1-5" />
         </div>
         <Form.List name="skills">
           {(fields, { add, remove }) => (
@@ -302,6 +401,23 @@ export default function ProfilePage() {
             </>
           )}
         </Form.List>
+
+        <HonorList
+          name="awards"
+          title="荣誉奖项"
+          hint="奖学金、竞赛名次、优秀员工等，写清奖项名称与获得时间"
+          itemLabel="奖项"
+          namePlaceholder="国家奖学金 / 蓝桥杯省一等奖"
+          detailPlaceholder="评选范围、名次或含金量，可留空"
+        />
+        <HonorList
+          name="certificates"
+          title="证书"
+          hint="语言、职业资格与技术认证；简历导入时会带入「证书」章节"
+          itemLabel="证书"
+          namePlaceholder="CET-6 / PMP / 软考中级"
+          detailPlaceholder="分数、发证机构或有效期，可留空"
+        />
 
         <div className="mt-6 flex justify-end">
           <Button type="primary" htmlType="submit" loading={saving}>

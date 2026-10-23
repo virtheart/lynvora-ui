@@ -112,12 +112,12 @@ export default function ImportProfileDialog({
         {loading && <p className="text-xs text-zinc-500">读取个人信息中…</p>}
 
         {!loading && profile && sections.length === 0 && (
-          <div className="rounded-lg border border-white/10 bg-white/[0.03] p-3">
+          <div className="rounded-lg hairline bg-white/[0.03] p-3">
             <p className="text-xs leading-5 text-zinc-400">
               个人信息里还没有可导入的内容。先去完善个人信息，再回来导入。
             </p>
             <Link
-              href="/profile"
+              href="/account/profile"
               className="mt-2 inline-block text-xs text-accent hover:opacity-80"
             >
               去完善个人信息
@@ -144,11 +144,11 @@ export default function ImportProfileDialog({
                     />
                     <span className="text-xs text-zinc-200">{item.label}</span>
                     {item.empty ? (
-                      <Tag bordered={false} className="!m-0 !bg-emerald-400/10 !text-[10px] !text-emerald-300">
+                      <Tag variant="filled" className="!m-0 !bg-emerald-400/10 !text-[10px] !text-emerald-300">
                         空章节
                       </Tag>
                     ) : (
-                      <Tag bordered={false} className="!m-0 !bg-amber-400/10 !text-[10px] !text-amber-300">
+                      <Tag variant="filled" className="!m-0 !bg-amber-400/10 !text-[10px] !text-amber-300">
                         将覆盖现有内容
                       </Tag>
                     )}

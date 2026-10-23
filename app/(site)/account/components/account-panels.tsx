@@ -47,11 +47,11 @@ import { useAuth } from "@/lib/services/auth";
 import { loadBilling, useBilling } from "@/lib/services/billing-store";
 
 const AUTH_ROW =
-  "flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs text-zinc-300 transition-colors hover:border-rose-300/40 hover:text-rose-200";
+  "press flex shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 py-1.5 text-xs text-zinc-300 transition-colors hover:border-rose-300/40 hover:text-rose-200";
 const INPUT_STYLE =
   "w-full rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-white/30";
 const PRIMARY_STYLE =
-  "w-full rounded-full bg-white px-3 py-2 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-200 disabled:opacity-50";
+  "press w-full rounded-full bg-white px-3 py-2 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-200 disabled:opacity-50";
 
 function displayTime(value: string): string {
   return new Date(value).toLocaleString("zh-CN", {
@@ -109,14 +109,14 @@ function Modal({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-zinc-900 p-5 shadow-2xl">
+      <div className="w-full max-w-sm rounded-2xl hairline-elevated bg-zinc-900 p-5">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-sm font-medium text-white">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="关闭"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="press hit-area flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
           >
             <X size={15} />
           </button>
@@ -273,7 +273,7 @@ export default function AccountPanels() {
         <Panel className="px-5 py-4">
           <h2 className="text-sm font-medium text-white">账号与安全</h2>
           <p className="mt-1 text-[11px] text-zinc-500">
-            解绑微信 / 邮箱都需要先通过绑定邮箱的验证码验证；至少保留一种登录方式。
+            邮箱与手机号用于接收站内信、到期提醒与退款通知；解绑微信 / 邮箱都需要先通过绑定邮箱的验证码验证；至少保留一种登录方式。
           </p>
 
           <ul className="mt-3 divide-y divide-white/[0.06]">
@@ -688,7 +688,7 @@ function EmailBindDialog({ onClose, onDone }: { onClose: () => void; onDone: () 
             type="button"
             disabled={busy || left > 0 || !email.trim()}
             onClick={send}
-            className="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50"
+            className="shrink-0 rounded-lg hairline-lift hairline-strong px-3 py-2 text-xs text-zinc-300 transition-colors hover:text-white disabled:opacity-50"
           >
             {left > 0 ? `${left}s` : "发送验证码"}
           </button>
@@ -773,7 +773,7 @@ function EmailCodeDialog({
           type="button"
           disabled={busy || left > 0}
           onClick={send}
-          className="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50"
+          className="shrink-0 rounded-lg hairline-lift hairline-strong px-3 py-2 text-xs text-zinc-300 transition-colors hover:text-white disabled:opacity-50"
         >
           {left > 0 ? `${left}s` : "发送验证码"}
         </button>
@@ -926,7 +926,7 @@ function EmailCodeFields({
           type="button"
           disabled={busy || left > 0}
           onClick={send}
-          className="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50"
+          className="shrink-0 rounded-lg hairline-lift hairline-strong px-3 py-2 text-xs text-zinc-300 transition-colors hover:text-white disabled:opacity-50"
         >
           {left > 0 ? `${left}s` : "发送验证码"}
         </button>
@@ -985,7 +985,7 @@ function DeletionDialog({ onClose, onDone }: { onClose: () => void; onDone: () =
         type="button"
         disabled={busy || !confirmed}
         onClick={submit}
-        className="mt-4 w-full rounded-full border border-rose-400/40 px-3 py-2 text-sm font-medium text-rose-200 transition-colors hover:bg-rose-400/10 disabled:opacity-50"
+        className="press mt-4 w-full rounded-full border border-rose-400/40 px-3 py-2 text-sm font-medium text-rose-200 transition-colors hover:bg-rose-400/10 disabled:opacity-50"
       >
         {busy ? "提交中…" : "申请注销（24 小时后生效）"}
       </button>
@@ -1053,7 +1053,7 @@ function PhoneBindDialog({ onClose, onDone }: { onClose: () => void; onDone: () 
             type="button"
             disabled={busy || left > 0 || phone.length !== 11}
             onClick={send}
-            className="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50"
+            className="shrink-0 rounded-lg hairline-lift hairline-strong px-3 py-2 text-xs text-zinc-300 transition-colors hover:text-white disabled:opacity-50"
           >
             {left > 0 ? `${left}s` : "发送验证码"}
           </button>
@@ -1226,7 +1226,7 @@ function PasswordDialog({
                 type="button"
                 disabled={busy || left > 0}
                 onClick={send}
-                className="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50"
+                className="shrink-0 rounded-lg hairline-lift hairline-strong px-3 py-2 text-xs text-zinc-300 transition-colors hover:text-white disabled:opacity-50"
               >
                 {left > 0 ? `${left}s` : "发送验证码"}
               </button>
@@ -1248,7 +1248,7 @@ function PasswordDialog({
                 type="button"
                 disabled={busy || left > 0 || !hasPhone}
                 onClick={send}
-                className="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50"
+                className="shrink-0 rounded-lg hairline-lift hairline-strong px-3 py-2 text-xs text-zinc-300 transition-colors hover:text-white disabled:opacity-50"
               >
                 {left > 0 ? `${left}s` : "发送验证码"}
               </button>
