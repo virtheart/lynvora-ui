@@ -104,6 +104,10 @@ export default function BindResumeDialog({
       onOk={submit}
     >
       <div className="flex flex-col gap-3 py-2">
+        <p className="text-[11.5px] leading-5 text-zinc-500">
+          一条投递只对应一份简历；关联后 AI 与编辑器都只改这一份。
+          原简历删除后才能重新关联。
+        </p>
         {empty ? (
           <p className="text-sm text-zinc-400">
             你还没有任何简历，先
