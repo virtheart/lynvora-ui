@@ -126,7 +126,7 @@ export function ConsoleMobileBar() {
     .find((item) => pathname === item.href);
 
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-2 backdrop-blur-xl lg:hidden">
+    <div className="flex items-center gap-3 rounded-2xl hairline bg-white/[0.03] px-3 py-2 backdrop-blur-xl lg:hidden">
       <button
         type="button"
         aria-label="打开菜单"
@@ -206,7 +206,7 @@ export default function ConsoleSidebar() {
   };
 
   return (
-    <aside className="hidden w-56 shrink-0 flex-col gap-2 rounded-2xl border border-white/10 bg-white/[0.03] p-3 backdrop-blur-xl lg:flex">
+    <aside className="hidden w-56 shrink-0 flex-col gap-2 rounded-2xl hairline bg-white/[0.03] p-3 backdrop-blur-xl lg:flex">
       <Link href="/console" className="flex items-center gap-2.5 px-1 py-2">
         <Image src="/logo.png" alt="Lynvora" width={24} height={24} priority />
         <span className="text-sm font-semibold tracking-tight text-white">Lynvora 后台</span>
@@ -227,7 +227,7 @@ export default function ConsoleSidebar() {
             type="button"
             onClick={leave}
             aria-label="退出登录"
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="press hit-area flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
           >
             <LogOut size={15} />
           </button>

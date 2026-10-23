@@ -155,7 +155,7 @@ export default function BenefitGrantDialog({
               onChange={setAmountYuan}
               placeholder={`最低 ${MIN_PURCHASE_YUAN} 元`}
             />
-            <span className="text-[11px] text-zinc-500">
+            <span className="text-[11px] tabular-nums text-zinc-500">
               到账 {creditsFor(amountYuan ?? 0).toLocaleString("en-US")} Credits（1 元 ={" "}
               {creditsFor(1)} Credits）
             </span>

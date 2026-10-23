@@ -257,10 +257,10 @@ body {
 
 /* ===== 统一玻璃表面：侧栏与内容卡共用（非 @layer：turbopack 管道会丢 layered 自定义块） ===== */
 .glass-surface {
-  border: 1px solid rgba(255, 255, 255, 0.1);
   background-color: rgba(9, 9, 11, 0.4);
   backdrop-filter: blur(40px) saturate(150%);
   box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.1),
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 8px 24px rgba(0, 0, 0, 0.4);
 }
@@ -530,9 +530,9 @@ body {
 
 .a2ui-card {
   padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.03);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 .a2ui-card .ant-btn-primary {
@@ -604,6 +604,183 @@ body {
   opacity: 0.9;
 }
 
+/* ============================================================================
+   ===== 界面细节层 =====
+   规则来自 make-interfaces-feel-better：这里只放"每条规则都必须生效"的部分，
+   组件级细节（同心圆角、图标描边、局部动效）在各自文件里改。
+   ============================================================================ */
+
+:root {
+  /* 描边用纯白低透明度画，不用 zinc/slate 一类带色号的中性色：
+     带色的环会吸走底下的表面色，在玻璃背景上读起来像脏边 */
+  --hairline: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+  --hairline-strong: inset 0 0 0 1px rgb(255 255 255 / 0.13);
+}
+
+/* 1. 阴影描边代替"只为立体感存在"的边框。
+   用 inset 而不是外扩环：inset 环与 1px border 逐像素等价，
+   既不会让盒子尺寸变 1px，也不会被祖先的 overflow:hidden 裁掉。
+   结构性边框（分割线、表格格线、输入框轮廓）不套这个类。 */
+.hairline {
+  box-shadow: var(--hairline);
+}
+
+.hairline-lift {
+  box-shadow: var(--hairline);
+  /* 把颜色也带上：这个类会盖掉 Tailwind 的 transition-colors，
+     少了 color 就会让同一元素上的 hover:text-* 变成硬切 */
+  transition-property: box-shadow, background-color, border-color, color;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+.hairline-lift:hover {
+  box-shadow: var(--hairline-strong);
+}
+
+/* 需要更明确的轮廓时（次要按钮、带边框的 CTA）用这档：与原来的 border-white/15 等价。
+   和 .hairline 叠用即可，只换环的透明度。 */
+.hairline-strong {
+  --hairline: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+  --hairline-strong: inset 0 0 0 1px rgb(255 255 255 / 0.22);
+}
+
+/* 既有描边又有真实投影的浮层（登录卡）：环与投影必须写在同一条 box-shadow 里，
+   否则 Tailwind 的 shadow-* 工具类会整条覆盖掉描边。 */
+.hairline-elevated {
+  box-shadow:
+    var(--hairline),
+    0 25px 50px -12px rgb(0 0 0 / 0.4);
+}
+
+/* 下拉、浮层：环 + 中等投影 */
+.hairline-float {
+  box-shadow:
+    var(--hairline),
+    0 20px 25px -5px rgb(0 0 0 / 0.4),
+    0 8px 10px -6px rgb(0 0 0 / 0.4);
+}
+
+/* 嵌在卡片里的次级分组：环更淡，别和父级抢层级 */
+.hairline-faint {
+  --hairline: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  --hairline-strong: inset 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
+/* 2. 按压反馈：固定 0.96，再小就显得夸张。用 scale 属性而不是 transform，
+   和 Tailwind 的 translate/rotate 工具类互不覆盖。 */
+.press {
+  transition-property: scale, background-color, border-color, color, opacity,
+    box-shadow;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+.press:not(:disabled):active {
+  scale: 0.96;
+}
+
+/* 3. 命中区域：视觉尺寸不足 40px 的图标按钮，用伪元素补到 40×40。
+   相邻控件之间留不够空时不要套，宁可比 40 小也不要两块热区重叠。 */
+.hit-area {
+  position: relative;
+}
+
+.hit-area::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 40px);
+  height: max(100%, 40px);
+  translate: -50% -50%;
+}
+
+/* 密集工具条（卡片底部一排 24px 图标按钮，间距 4px）：补到 32px，
+   再多就会和相邻按钮的热区叠在一起，宁可小一点也不能重叠。 */
+.hit-area-sm {
+  position: relative;
+}
+
+.hit-area-sm::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: max(100%, 32px);
+  height: max(100%, 32px);
+  translate: -50% -50%;
+}
+
+/* 4. 焦点环：原生控件没有 antd 那套 focus 样式，补一条看得见的。
+   用 :where() 把优先级压到 0，组件自己的 focus 样式仍然能盖掉它。 */
+:where(a, button, [role="button"], input, select, textarea, summary):focus-visible {
+  outline: 2px solid #1677ff;
+  outline-offset: 2px;
+}
+
+/* 5. 换行：标题平衡分行，正文不留孤字。
+   长文（10 行以上）浏览器本来就不做 balance，pretty 也只是微调断行，成本可控。 */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  text-wrap: balance;
+}
+
+p,
+li,
+figcaption,
+blockquote,
+dd {
+  text-wrap: pretty;
+}
+
+/* 6. 内容图描边：1px 内描边给出统一深度。
+   只给内容图（照片、封面），品牌 logo 是透明底图形，套框会露出生硬的矩形；
+   二维码本身就在白色相框里，框线已经给出边界，不再叠一层。 */
+.img-outline {
+  outline: 1px solid rgb(255 255 255 / 0.1);
+  outline-offset: -1px;
+}
+
+/* 浅色表面（简历纸面）用纯黑 10%，白色环在白纸上看不见 */
+.img-outline-light {
+  outline: 1px solid rgb(0 0 0 / 0.1);
+  outline-offset: -1px;
+}
+
+/* 7. antd：表格里的数字等宽，翻页/更新时不抖；按钮补按压反馈。 */
+.ant-table {
+  font-variant-numeric: tabular-nums;
+}
+
+.ant-btn {
+  transition-property: scale, background-color, border-color, color, box-shadow,
+    opacity;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+.ant-btn:not(:disabled):active {
+  scale: 0.96;
+}
+
+/* 8. 减少动效：保留颜色/描边这类静态反馈，去掉位移与缩放。 */
+@media (prefers-reduced-motion: reduce) {
+  .press:not(:disabled):active,
+  .ant-btn:not(:disabled):active {
+    scale: 1;
+  }
+
+  .hairline-lift,
+  .press {
+    transition-duration: 1ms;
+  }
+}
+
 /* 简历纸面：打印时只留 210×297mm 的纸，背景色与主题色照常输出 */
 .resume-paper {
   print-color-adjust: exact;
@@ -633,6 +810,18 @@ body {
     margin: 0 !important;
   }
 
+  /* 屏幕上的自适应缩放不能带进打印：还原未缩放的 210mm 纸面 */
+  .resume-fit-box {
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .resume-fit-box > div {
+    transform: none !important;
+    visibility: visible !important;
+  }
+
   .resume-no-print {
     display: none !important;
   }
@@ -640,6 +829,12 @@ body {
   .resume-block {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  /* 屏幕上的图片描边是给屏幕看的，纸上不需要 */
+  .img-outline,
+  .img-outline-light {
+    outline: none !important;
   }
 
   .resume-section-title {

@@ -91,7 +91,7 @@ function RailPopover({
       } ${expanded ? "bottom-full left-2 right-2 pt-2" : "bottom-0 left-full pl-5"}`}
     >
       <div
-        className={`overflow-hidden rounded-xl border border-white/10 bg-zinc-950/90 shadow-xl shadow-black/40 backdrop-blur-xl ${
+        className={`overflow-hidden rounded-xl hairline-float bg-zinc-950/90 backdrop-blur-xl ${
           expanded ? "w-full" : wide ? "w-80" : "w-64"
         }`}
       >

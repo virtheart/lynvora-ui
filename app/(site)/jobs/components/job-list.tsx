@@ -11,7 +11,7 @@ const LIST = "flex flex-col gap-2";
 
 function CardSkeleton() {
   return (
-    <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+    <div className="rounded-xl hairline bg-white/[0.02] p-4">
       <Skeleton active title={{ width: "55%" }} paragraph={{ rows: 2 }} />
     </div>
   );

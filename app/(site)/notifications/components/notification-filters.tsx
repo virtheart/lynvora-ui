@@ -48,7 +48,7 @@ export default function NotificationFilters({
         type="button"
         onClick={onMarkAll}
         disabled={unread === 0}
-        className="ml-auto rounded-md px-2.5 py-1 text-xs text-zinc-400 transition-colors enabled:hover:text-white disabled:opacity-40"
+        className="press ml-auto rounded-md px-2.5 py-1 text-xs text-zinc-400 transition-colors enabled:hover:text-white disabled:opacity-40"
       >
         全部标为已读
       </button>

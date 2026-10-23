@@ -309,7 +309,7 @@ export default function LlmModelsPage() {
               改价前可先在表单里预演，这里反映的是真实历史
             </p>
           </div>
-          <div className="flex gap-1 rounded-lg border border-white/10 p-0.5">
+          <div className="flex gap-1 rounded-lg hairline p-0.5">
             {WINDOWS.map((item) => (
               <button
                 key={item.days}
@@ -346,7 +346,7 @@ export default function LlmModelsPage() {
                         : "text-white",
                 },
               ].map((cell) => (
-                <div key={cell.label} className="rounded-lg border border-white/[0.06] p-3">
+                <div key={cell.label} className="rounded-lg hairline-faint p-3">
                   <p className="text-[11px] text-zinc-500">{cell.label}</p>
                   <p className={`mt-1 text-base font-semibold tabular-nums ${cell.tone ?? "text-white"}`}>
                     {cell.value}
@@ -693,7 +693,7 @@ export default function LlmModelsPage() {
                     key={markup}
                     type="button"
                     onClick={() => applyMarkup(markup)}
-                    className="rounded-md border border-white/15 px-2 py-0.5 text-[11px] text-zinc-300 transition-colors hover:bg-white/[0.06]"
+                    className="rounded-md hairline px-2 py-0.5 text-[11px] text-zinc-300 transition-colors hover:bg-white/[0.06]"
                   >
                     {markup === 1 ? "透传" : `×${markup}`}
                   </button>

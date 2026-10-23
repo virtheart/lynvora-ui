@@ -73,7 +73,7 @@ export default function DashboardKpi({
   color: string;
 }) {
   return (
-    <article className="relative overflow-hidden rounded-xl border border-white/10 bg-gradient-to-b from-white/[0.045] to-white/[0.015] px-4 py-3.5">
+    <article className="relative overflow-hidden rounded-xl hairline bg-gradient-to-b from-white/[0.045] to-white/[0.015] px-4 py-3.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11.5px] text-zinc-400">{label}</span>
         {current !== undefined && previous !== undefined && (

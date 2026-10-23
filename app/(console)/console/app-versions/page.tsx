@@ -234,7 +234,7 @@ export default function ConsoleAppVersionsPage() {
                     启用中
                   </span>
                 ) : (
-                  <span className="rounded-full border border-white/10 px-2 py-0.5 text-[10px] text-zinc-500">
+                  <span className="rounded-full hairline-faint px-2 py-0.5 text-[10px] text-zinc-500">
                     已下线
                   </span>
                 ),

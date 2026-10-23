@@ -51,7 +51,7 @@ export default function BasicsForm({
   return (
     <section
       id="resume-section-basic"
-      className="scroll-mt-24 rounded-xl border border-white/10 bg-white/[0.03] p-4"
+      className="scroll-mt-24 rounded-xl hairline bg-white/[0.03] p-4"
     >
       <h2 className="text-sm font-medium text-white">基本信息</h2>
       <p className="mt-0.5 text-[10.5px] text-zinc-600">
@@ -60,10 +60,10 @@ export default function BasicsForm({
 
       <div className="mt-3 flex gap-4">
         <div className="flex w-24 shrink-0 flex-col items-center gap-2">
-          <div className="flex h-28 w-24 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-white/[0.03]">
+          <div className="flex h-28 w-24 items-center justify-center overflow-hidden rounded-lg hairline bg-white/[0.03]">
             {photoUrl && data.photo ? (
               // eslint-disable-next-line @next/next/no-img-element -- 签名 URL 域名由部署环境决定
-              <img src={photoUrl} alt="简历照片" className="h-full w-full object-cover" />
+              <img src={photoUrl} alt="简历照片" className="img-outline h-full w-full object-cover" />
             ) : (
               <ImagePlus size={20} className="text-zinc-600" />
             )}

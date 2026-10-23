@@ -27,8 +27,8 @@ export default function SectionCard({
   return (
     <section
       id={`resume-section-${sectionKey}`}
-      className={`scroll-mt-24 rounded-xl border p-4 transition-colors ${
-        hidden ? "border-white/5 bg-white/[0.015] opacity-60" : "border-white/10 bg-white/[0.03]"
+      className={`scroll-mt-24 rounded-xl p-4 transition-colors ${
+        hidden ? "hairline-faint bg-white/[0.015] opacity-60" : "hairline bg-white/[0.03]"
       }`}
     >
       <div className="flex flex-wrap items-start gap-2">

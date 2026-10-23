@@ -11,7 +11,7 @@ export default function JobTags({ job }: { job: Job }) {
       {tags.map((tag) => (
         <span
           key={tag}
-          className="rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] text-zinc-300"
+          className="rounded-md hairline bg-white/5 px-2 py-0.5 text-[11px] text-zinc-300"
         >
           {tag}
         </span>

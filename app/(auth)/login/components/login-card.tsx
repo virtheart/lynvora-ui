@@ -35,14 +35,14 @@ type Pending =
   | { kind: "phone"; ticket: string };
 
 const TAB_STYLE =
-  "flex-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors";
+  "press flex-1 rounded-full px-3 py-1.5 text-xs font-medium transition-colors";
 const TAB_ACTIVE = "bg-white text-zinc-900";
 const TAB_IDLE = "text-zinc-400 hover:text-white";
 
 const INPUT_STYLE =
   "w-full rounded-lg border border-white/15 bg-white/[0.04] px-3 py-2 text-sm text-white outline-none placeholder:text-zinc-600 focus:border-white/30";
 const PRIMARY_STYLE =
-  "w-full rounded-full bg-white px-3 py-2 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-200 disabled:opacity-50";
+  "press w-full rounded-full bg-white px-3 py-2 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-200 disabled:opacity-50";
 
 /** 60 秒发码倒计时 */
 function useCodeCountdown() {
@@ -112,14 +112,14 @@ export default function LoginCard() {
 
   return (
     <AntdDark>
-      <div className="w-full max-w-[380px] rounded-2xl border border-white/10 bg-white/[0.03] p-6 shadow-2xl shadow-black/40 backdrop-blur-xl">
+      <div className="w-full max-w-[380px] rounded-2xl hairline-elevated bg-white/[0.03] p-6 backdrop-blur-xl">
         <h2 className="text-xl font-semibold text-white">登录 Lynvora</h2>
         <p className="mt-1.5 text-xs text-zinc-500">
           登录后职位库、求职进展和 AI 会话按账号同步。
         </p>
 
         {tabs.length > 1 && (
-          <div className="mt-4 flex gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1">
+          <div className="mt-4 flex gap-1 rounded-full hairline bg-white/[0.03] p-1">
             {tabs.map((item) => (
               <button
                 key={item.key}
@@ -231,7 +231,7 @@ function EmailLoginForm({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3">
+      <div className="flex items-center gap-2 rounded-lg hairline bg-white/[0.03] px-3">
         <Mail size={15} className="shrink-0 text-zinc-500" />
         <input
           type="email"
@@ -255,7 +255,7 @@ function EmailLoginForm({
           type="button"
           disabled={busy || left > 0 || !email.trim()}
           onClick={send}
-          className="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50"
+          className="shrink-0 rounded-lg hairline-lift hairline-strong px-3 py-2 text-xs text-zinc-300 transition-colors hover:text-white disabled:opacity-50"
         >
           {left > 0 ? `${left}s` : "获取验证码"}
         </button>
@@ -309,7 +309,7 @@ function PhoneLoginForm({
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-3">
+      <div className="flex items-center gap-2 rounded-lg hairline bg-white/[0.03] px-3">
         <Smartphone size={15} className="shrink-0 text-zinc-500" />
         <input
           type="tel"
@@ -334,7 +334,7 @@ function PhoneLoginForm({
           type="button"
           disabled={busy || left > 0 || phone.length !== 11}
           onClick={send}
-          className="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50"
+          className="shrink-0 rounded-lg hairline-lift hairline-strong px-3 py-2 text-xs text-zinc-300 transition-colors hover:text-white disabled:opacity-50"
         >
           {left > 0 ? `${left}s` : "获取验证码"}
         </button>
@@ -439,7 +439,7 @@ function PasswordResetDialog({ onClose }: { onClose: () => void }) {
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-zinc-900 p-5 shadow-2xl">
+      <div className="w-full max-w-sm rounded-2xl hairline-elevated bg-zinc-900 p-5">
         <h3 className="text-sm font-medium text-white">重置密码</h3>
         <p className="mt-1 text-xs text-zinc-500">向账号绑定的手机号发送验证码，验证后设置新密码。</p>
         <div className="mt-4 flex flex-col gap-3">
@@ -465,7 +465,7 @@ function PasswordResetDialog({ onClose }: { onClose: () => void }) {
               type="button"
               disabled={busy || left > 0 || phone.length !== 11}
               onClick={send}
-              className="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50"
+              className="shrink-0 rounded-lg hairline-lift hairline-strong px-3 py-2 text-xs text-zinc-300 transition-colors hover:text-white disabled:opacity-50"
             >
               {left > 0 ? `${left}s` : "发送验证码"}
             </button>
@@ -587,13 +587,13 @@ function PendingChoiceDialog({ pending, onClose }: { pending: Pending; onClose: 
       role="dialog"
       aria-modal="true"
     >
-      <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-zinc-900 p-5 shadow-2xl">
+      <div className="w-full max-w-sm rounded-2xl hairline-elevated bg-zinc-900 p-5">
         <h3 className="text-sm font-medium text-white">还没有对应的账号</h3>
         <p className="mt-1 text-xs leading-5 text-zinc-500">
           {sourceLabel}还没有关联 Lynvora 账号。可以绑定到一个已有账号，或注册一个新账号。
         </p>
 
-        <div className="mt-4 flex gap-1 rounded-full border border-white/10 bg-white/[0.03] p-1">
+        <div className="mt-4 flex gap-1 rounded-full hairline bg-white/[0.03] p-1">
           <button type="button" onClick={() => setMode("bind")} className={`${TAB_STYLE} ${mode === "bind" ? TAB_ACTIVE : TAB_IDLE}`}>
             绑定现有账号
           </button>
@@ -627,7 +627,7 @@ function PendingChoiceDialog({ pending, onClose }: { pending: Pending; onClose: 
                 type="button"
                 disabled={busy || left > 0 || !contact.trim()}
                 onClick={send}
-                className="shrink-0 rounded-lg border border-white/15 px-3 py-2 text-xs text-zinc-300 transition-colors hover:border-white/30 hover:text-white disabled:opacity-50"
+                className="shrink-0 rounded-lg hairline-lift hairline-strong px-3 py-2 text-xs text-zinc-300 transition-colors hover:text-white disabled:opacity-50"
               >
                 {left > 0 ? `${left}s` : "发送验证码"}
               </button>

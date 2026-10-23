@@ -8,7 +8,7 @@ import RecordApplicationButton from "./record-application-button";
 import JobBadge from "../../components/job-badge";
 
 const CHIP =
-  "rounded-md border border-white/10 bg-white/5 px-2 py-0.5 text-[11px] whitespace-nowrap text-zinc-300";
+  "rounded-md hairline bg-white/5 px-2 py-0.5 text-[11px] whitespace-nowrap text-zinc-300";
 
 /** 日期只到日：库里存 23:59:59 是为了排序，界面上没有时分秒这层信息 */
 function formatDate(value?: string | null): string {

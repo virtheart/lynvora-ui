@@ -58,7 +58,7 @@ export default function BottomSheet({
             type="button"
             aria-label="关闭"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-zinc-400 active:bg-white/10"
+            className="press hit-area rounded-lg p-1.5 text-zinc-400 active:bg-white/10"
           >
             <X size={18} />
           </button>

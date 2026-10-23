@@ -16,7 +16,7 @@ const ICON: Record<NotificationKind, typeof CalendarClock> = {
 };
 
 const ACTION =
-  "text-xs text-zinc-500 transition-colors hover:text-white";
+  "press text-xs text-zinc-500 transition-colors hover:text-white";
 
 /** 时间只显示到分：通知是"刚才 / 今天 / 三天前"这种粒度，秒没有信息量 */
 function timeLabel(at: string): string {

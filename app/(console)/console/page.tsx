@@ -54,7 +54,7 @@ export default function ConsoleDashboardPage() {
           <p className="mt-1 text-xs text-zinc-500">经营、内容与 AI 成本的一页总览</p>
         </div>
         <div className="flex items-center gap-2">
-          <div className="flex rounded-lg border border-white/10 bg-white/[0.02] p-0.5">
+          <div className="flex rounded-lg hairline bg-white/[0.02] p-0.5">
             {([7, 30] as const).map((value) => (
               <button
                 key={value}
@@ -72,7 +72,7 @@ export default function ConsoleDashboardPage() {
             type="button"
             aria-label="刷新"
             onClick={() => void load()}
-            className="grid h-[30px] w-[30px] place-items-center rounded-lg border border-white/10 bg-white/[0.02] text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="press hit-area grid h-[30px] w-[30px] place-items-center rounded-lg hairline bg-white/[0.02] text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
           >
             <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
           </button>

@@ -22,7 +22,7 @@ function ViewButton({
       aria-label={label}
       aria-pressed={active}
       onClick={onClick}
-      className={`flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${
+      className={`press hit-area-sm flex h-7 w-7 items-center justify-center rounded-md border transition-colors ${
         active
           ? "border-accent bg-accent/15 text-white"
           : "border-white/10 text-zinc-500 hover:text-white"

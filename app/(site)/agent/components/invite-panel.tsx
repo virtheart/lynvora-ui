@@ -19,9 +19,9 @@ import CopyButton, { writeClipboard } from "./copy-button";
 const LABEL = "text-[10px] font-medium tracking-[0.2em] text-zinc-500 uppercase";
 
 const BTN_PRIMARY =
-  "inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2 text-[13px] font-medium text-zinc-900 transition-colors hover:bg-zinc-200";
+  "press inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-4 py-2 text-[13px] font-medium text-zinc-900 transition-colors hover:bg-zinc-200";
 const BTN_GHOST =
-  "inline-flex items-center justify-center gap-1.5 rounded-full border border-white/15 px-4 py-2 text-[13px] text-zinc-200 transition-colors hover:border-white/30 hover:bg-white/5";
+  "press inline-flex items-center justify-center gap-1.5 rounded-full hairline-lift hairline-strong px-4 py-2 text-[13px] text-zinc-200 transition-colors hover:bg-white/5";
 
 const STATUS_LABEL: Record<PartnerCommission["status"], string> = {
   pending: "待结算",
@@ -205,7 +205,7 @@ export default function InvitePanel({
           <>
             <div className="grid gap-6 p-5 lg:grid-cols-[minmax(0,1fr)_268px] lg:gap-8">
               <div className="min-w-0">
-                <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
+                <div className="rounded-xl hairline bg-white/[0.04] p-4">
                   <p className={LABEL}>专属邀请码</p>
                   <div className="mt-2 flex items-center justify-between gap-3">
                     <p className="font-mono text-2xl leading-8 tracking-[0.3em] text-white">
@@ -253,7 +253,7 @@ export default function InvitePanel({
                 </div>
 
                 {qrOpen && (
-                  <div className="mt-4 flex flex-col items-start gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center">
+                  <div className="mt-4 flex flex-col items-start gap-4 rounded-xl hairline bg-white/[0.03] p-4 sm:flex-row sm:items-center">
                     <div className="rounded-lg bg-white p-2">
                       <QrCode value={link} size={124} />
                     </div>
@@ -268,7 +268,7 @@ export default function InvitePanel({
                 )}
               </div>
 
-              <aside className="rounded-xl border border-white/10 bg-zinc-950/40 p-4">
+              <aside className="rounded-xl hairline bg-zinc-950/40 p-4">
                 <p className={LABEL}>伙伴等级</p>
                 <div className="mt-1.5 flex items-baseline justify-between gap-2">
                   <span className="text-sm font-medium text-white">
@@ -294,7 +294,7 @@ export default function InvitePanel({
                   type="button"
                   onClick={openPayout}
                   disabled={!canPayout}
-                  className="mt-3 w-full rounded-full border border-white/15 px-3 py-1.5 text-[12px] text-zinc-200 transition-colors hover:border-white/30 hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="press mt-3 w-full rounded-full hairline-lift hairline-strong px-3 py-1.5 text-[12px] text-zinc-200 transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   {hasPendingPayout
                     ? "有一笔提现待打款"
@@ -422,7 +422,7 @@ export default function InvitePanel({
                 LYN••••
               </p>
               <p className={`${LABEL} mt-4`}>专属链接</p>
-              <div className="mt-2 flex items-center gap-2 rounded-lg border border-white/10 px-2.5 py-2 text-[11px] text-zinc-600">
+              <div className="mt-2 flex items-center gap-2 rounded-lg hairline-faint px-2.5 py-2 text-[11px] text-zinc-600">
                 <Lock size={12} className="shrink-0" />
                 <span className="truncate">https://…/?ref=••••••</span>
               </div>
@@ -441,7 +441,7 @@ export default function InvitePanel({
           role="dialog"
           aria-modal="true"
         >
-          <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-zinc-900 p-5 shadow-2xl">
+          <div className="w-full max-w-sm rounded-2xl hairline-elevated bg-zinc-900 p-5">
             <h3 className="text-sm font-medium text-white">申请提现</h3>
             <p className="mt-1 text-[11px] leading-5 text-zinc-500">
               可提现 {yuan(profile?.availableAmount)}，单笔最低 {yuan(profile?.minPayout ?? 20)}。
@@ -515,7 +515,7 @@ export default function InvitePanel({
               <button
                 type="button"
                 onClick={() => setPayoutOpen(false)}
-                className="rounded-full border border-white/15 px-4 py-1.5 text-[12px] text-zinc-300 transition-colors hover:border-white/30"
+                className="rounded-full hairline-lift hairline-strong px-4 py-1.5 text-[12px] text-zinc-300 transition-colors"
               >
                 取消
               </button>

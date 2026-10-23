@@ -34,7 +34,7 @@ export default function UserAvatar({
         src={src}
         alt=""
         onError={() => setBroken(true)}
-        className={`shrink-0 rounded-full object-cover ${className}`}
+        className={`img-outline shrink-0 rounded-full object-cover ${className}`}
       />
     );
   }

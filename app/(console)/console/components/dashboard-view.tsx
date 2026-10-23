@@ -67,7 +67,7 @@ function ContentBox({ label, value, note, tone }: {
 }) {
   const color = tone === "danger" ? "text-rose-300" : tone === "warn" ? "text-amber-300" : "text-white";
   return (
-    <div className="rounded-lg border border-white/[0.06] bg-white/[0.015] px-2.5 py-2">
+    <div className="rounded-lg hairline-faint bg-white/[0.015] px-2.5 py-2">
       <p className="text-[10.5px] text-zinc-500">{label}</p>
       <p className={`mt-0.5 text-xl font-semibold tracking-tight tabular-nums ${value > 0 ? color : "text-zinc-500"}`}>
         {int(value)}
@@ -139,7 +139,7 @@ export default function DashboardView({
               <div className="flex items-baseline gap-2">
                 <span className="text-[11px] text-zinc-400">新增用户</span>
                 <b className="text-[15px] font-semibold tabular-nums text-white">{int(kpi.newUsers)}</b>
-                <i className="text-[10.5px] text-zinc-500 not-italic">
+                <i className="text-[10.5px] tabular-nums text-zinc-500 not-italic">
                   日均 {(kpi.newUsers / Math.max(data.days, 1)).toFixed(1)}
                 </i>
               </div>

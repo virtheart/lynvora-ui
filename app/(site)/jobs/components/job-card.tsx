@@ -11,7 +11,7 @@ import JobTags from "./job-tags";
 // 不显示薪资：同一岗位因学校、评级、base 城市与谈薪结果差异极大，平台摆出数字就等于替它背书。
 export default memo(function JobCard({ job }: { job: Job }) {
   return (
-    <article className="relative flex h-full flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.02] p-4 transition-colors hover:border-white/25 hover:bg-white/[0.05]">
+    <article className="relative flex h-full flex-col gap-3 rounded-xl hairline-lift bg-white/[0.02] p-4 transition-colors  hover:bg-white/[0.05]">
       <div className="flex items-start justify-between gap-2">
         {/* 标题挂拉伸链接：整张卡可点，又不会把交互元素套进 <a> 里 */}
         <div className="min-w-0">

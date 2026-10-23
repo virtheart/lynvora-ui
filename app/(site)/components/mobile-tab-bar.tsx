@@ -107,7 +107,7 @@ export default function MobileTabBar() {
                   active ? "text-white" : "text-zinc-500 active:text-zinc-300"
                 }`}
               >
-                <Icon size={21} strokeWidth={active ? 2.2 : 1.8} />
+                <Icon size={21} strokeWidth={active ? 2 : 1.8} />
                 <span className={active ? "font-medium" : undefined}>{tab.label}</span>
               </Link>
             );
@@ -120,7 +120,7 @@ export default function MobileTabBar() {
               moreActive ? "text-white" : "text-zinc-500 active:text-zinc-300"
             }`}
           >
-            <UserRound size={21} strokeWidth={moreActive ? 2.2 : 1.8} />
+            <UserRound size={21} strokeWidth={moreActive ? 2 : 1.8} />
             <span className={moreActive ? "font-medium" : undefined}>我的</span>
           </button>
         </div>
@@ -150,7 +150,7 @@ export default function MobileTabBar() {
                 type="button"
                 aria-label="关闭"
                 onClick={() => setSheetOpen(false)}
-                className="rounded-full p-2 text-zinc-500 active:bg-white/10"
+                className="press hit-area rounded-full p-2 text-zinc-500 active:bg-white/10"
               >
                 <X size={18} />
               </button>

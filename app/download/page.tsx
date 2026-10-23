@@ -58,7 +58,7 @@ export default function DownloadPage() {
         <div className="mt-6 flex flex-col gap-3">
           {/* 安卓：当前版本直接下；没有启用版本就给说明 */}
           {(isAndroid || (!isIOS && android)) && (
-            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <section className="rounded-2xl hairline bg-white/[0.03] p-5">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/15 text-accent">
                   <Smartphone size={16} />
@@ -99,7 +99,7 @@ export default function DownloadPage() {
 
           {/* iOS：只给应用商店入口，版本管理在商店里 */}
           {(isIOS || (!isAndroid && (iosUrl || !android))) && (
-            <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+            <section className="rounded-2xl hairline bg-white/[0.03] p-5">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-accent/15 text-accent">
                   <Apple size={16} />

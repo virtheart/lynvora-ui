@@ -52,7 +52,7 @@ export default function CompaniesTable({
             <td className={`${cell} text-zinc-400`}>{row.fullName}</td>
             <td className={`${cell} text-zinc-300`}>{row.industry ?? row.industryCode}</td>
             <td className={cell}>
-              <Tag bordered={false} className="!me-0">
+              <Tag variant="filled" className="!me-0">
                 {row.ownership}
               </Tag>
             </td>

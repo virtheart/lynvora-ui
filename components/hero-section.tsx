@@ -34,7 +34,7 @@ export default function HeroSection() {
               </Link>
               <Link
                 href="/account"
-                className="rounded-full border border-white/25 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10"
+                className="rounded-full hairline hairline-strong px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10"
               >
                 我的账户
               </Link>
@@ -49,7 +49,7 @@ export default function HeroSection() {
               </Link>
               <Link
                 href="/login"
-                className="rounded-full border border-white/25 px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10"
+                className="rounded-full hairline hairline-strong px-6 py-3 text-sm font-medium text-white transition-colors hover:bg-white/10"
               >
                 登录
               </Link>

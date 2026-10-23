@@ -25,7 +25,7 @@ export default function SkillForm({
     <>
       {rows.length === 0 && <p className="text-[11px] text-zinc-600">还没有技能，点右上角添加。</p>}
       {rows.map((row, index) => (
-        <div key={index} className="flex items-end gap-2 rounded-lg border border-white/[0.07] bg-black/10 p-3">
+        <div key={index} className="flex items-end gap-2 rounded-lg hairline-faint bg-black/10 p-3">
           <FormField label="技能" className="flex-1">
             <Input
               value={row.name}

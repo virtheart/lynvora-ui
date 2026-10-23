@@ -23,7 +23,7 @@ export default function EducationForm({
     <>
       {rows.length === 0 && <p className="text-[11px] text-zinc-600">还没有教育经历，点右上角添加。</p>}
       {rows.map((row, index) => (
-        <div key={index} className="rounded-lg border border-white/[0.07] bg-black/10 p-3">
+        <div key={index} className="rounded-lg hairline-faint bg-black/10 p-3">
           <div className="mb-2 flex items-center justify-between">
             <span className="text-[11px] text-zinc-500">教育经历 {index + 1}</span>
             <EntryActions

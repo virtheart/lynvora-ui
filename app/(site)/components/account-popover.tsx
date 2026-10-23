@@ -108,7 +108,7 @@ export default function AccountPopover() {
           权益中心
           <ChevronRight size={16} className="text-zinc-500" />
         </Link>
-        <button type="button" onClick={leave} className={`${MENU_ROW} text-rose-200`}>
+        <button type="button" onClick={leave} className={`press ${MENU_ROW} text-rose-200`}>
           退出登录
           <LogOut size={16} className="text-zinc-500" />
         </button>

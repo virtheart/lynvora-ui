@@ -27,11 +27,11 @@ function greeting(now: Date): string {
 function SectionHead({ title, more }: { title: string; more?: { href: string; label: string } }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <h2 className="text-sm font-medium text-white">{title}</h2>
+      <h2 className="min-w-0 break-words text-sm font-medium text-white">{title}</h2>
       {more && (
         <Link
           href={more.href}
-          className="flex items-center gap-1 text-[11px] text-zinc-500 transition-colors hover:text-zinc-300"
+          className="flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] text-zinc-500 transition-colors hover:text-zinc-300"
         >
           {more.label}
           <ArrowRight size={12} />
@@ -59,7 +59,7 @@ function ProgressPanel({
 
       <div className="mt-4 grid grid-cols-5 gap-2 text-center">
         {funnel.map((step) => (
-          <div key={step.stage}>
+          <div key={step.stage} className="min-w-0">
             <span
               aria-hidden
               className={`mx-auto block h-1.5 w-1.5 rounded-full border ${STAGE_DOT[step.stage]} bg-transparent`}
@@ -67,7 +67,7 @@ function ProgressPanel({
             <p className="mt-1.5 text-lg leading-6 font-semibold tabular-nums text-white">
               {step.count}
             </p>
-            <p className="mt-0.5 text-[10px] whitespace-nowrap text-zinc-500">{step.label}</p>
+            <p className="mt-0.5 text-[10px] leading-4 text-balance break-words text-zinc-500">{step.label}</p>
           </div>
         ))}
       </div>
@@ -187,7 +187,7 @@ function AssistantPanel({ balance }: { balance: number | null }) {
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent">
           <MessageSquare size={16} />
         </span>
-        <div className="min-w-0 text-xs leading-5 text-zinc-400">
+        <div className="min-w-0 text-xs leading-5 break-words text-zinc-400">
           <p>
             剩余额度
             <span className="ml-1 text-base font-semibold tabular-nums text-white">
@@ -285,7 +285,7 @@ export default function DashboardView() {
 
   return (
     <FadeContent blur duration={800} className="h-full">
-      <div className="h-full overflow-y-auto rounded-2xl">
+      <div className="h-full overflow-x-hidden overflow-y-auto rounded-2xl">
         <div className="flex flex-col gap-4 p-4 lg:p-6">
           <PageHeader
             eyebrow="Career / Overview"
@@ -308,8 +308,8 @@ export default function DashboardView() {
             }
           />
 
-          <div className="grid gap-4 lg:grid-cols-3">
-            <div className="lg:col-span-2">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="min-w-0 lg:col-span-2">
               <ProgressPanel
                 funnel={funnel}
                 events={recentEvents}
@@ -317,7 +317,7 @@ export default function DashboardView() {
                 error={progressError}
               />
             </div>
-            <div className="flex flex-col gap-4">
+            <div className="flex min-w-0 flex-col gap-4">
               {/* 已满且不缺东西就不占位置：完整度卡是催办位，办完就撤 */}
               {(!profile || profileError || profile.completeness < 100 || profile.missing.length > 0) && (
                 <ProfilePanel profile={profile} error={profileError} />

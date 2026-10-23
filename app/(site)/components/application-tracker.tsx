@@ -13,7 +13,7 @@ import {
 } from "@/lib/types/progress";
 
 const ACTION =
-  "flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs whitespace-nowrap transition-colors";
+  "press flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs whitespace-nowrap transition-colors";
 
 // 一条投递的完整进展块：阶段、时间线、以及就地记录/编辑的入口。
 // 纯展示件，弹窗与撤销由外层容器持有，所以 /progress 之外也能摆这一块。

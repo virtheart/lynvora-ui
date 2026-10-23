@@ -68,7 +68,7 @@ export default function EntryQrCards({ compact = false }: { compact?: boolean })
         {cards.map((card) => (
           <div
             key={card.key}
-            className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-center"
+            className="rounded-xl hairline bg-white/[0.03] p-4 text-center"
           >
             <div
               className={`mx-auto flex items-center justify-center overflow-hidden rounded-lg bg-white ${
@@ -89,7 +89,7 @@ export default function EntryQrCards({ compact = false }: { compact?: boolean })
           </div>
         ))}
 
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-center">
+        <div className="rounded-xl hairline bg-white/[0.03] p-4 text-center">
           <div className="mx-auto" style={{ width: qrSize, height: qrSize }}>
             {downloadUrl ? (
               <QrCode value={downloadUrl} size={qrSize} className="rounded-lg" />

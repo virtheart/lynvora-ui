@@ -35,9 +35,9 @@ import CopyButton from "./copy-button";
 import InvitePanel from "./invite-panel";
 
 const BTN_PRIMARY =
-  "inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-200";
+  "press inline-flex items-center justify-center gap-1.5 rounded-full bg-white px-5 py-2.5 text-sm font-medium text-zinc-900 transition-colors hover:bg-zinc-200";
 const BTN_GHOST =
-  "inline-flex items-center justify-center gap-1.5 rounded-full border border-white/15 px-5 py-2.5 text-sm text-zinc-200 transition-colors hover:border-white/30 hover:bg-white/5";
+  "press inline-flex items-center justify-center gap-1.5 rounded-full hairline-lift hairline-strong px-5 py-2.5 text-sm text-zinc-200 transition-colors hover:bg-white/5";
 
 const GLOW =
   "radial-gradient(120% 130% at 8% 0%, rgba(37,99,235,0.30), transparent 55%), radial-gradient(90% 100% at 92% 8%, rgba(139,92,246,0.24), transparent 60%), radial-gradient(70% 80% at 60% 110%, rgba(14,165,233,0.16), transparent 65%)";
@@ -268,7 +268,7 @@ export default function AgentView() {
       )}
 
       {/* ===== 主视觉 ===== */}
-      <section className="relative overflow-hidden rounded-2xl border border-white/10">
+      <section className="relative overflow-hidden rounded-2xl hairline">
         <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: GLOW }} />
         <div
           aria-hidden
@@ -281,7 +281,7 @@ export default function AgentView() {
           }}
         />
         <div className="relative p-6 sm:p-10">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.06] px-3 py-1 text-[11px] text-zinc-200">
+          <span className="inline-flex items-center gap-1.5 rounded-full hairline bg-white/[0.06] px-3 py-1 text-[11px] text-zinc-200">
             <Megaphone size={12} />
             Lynvora Partner · 代理推广计划
           </span>
@@ -463,7 +463,7 @@ export default function AgentView() {
             return (
               <Panel key={template.tag} className="flex flex-col p-4">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[10px] text-zinc-400">
+                  <span className="rounded-full hairline bg-white/[0.04] px-2 py-0.5 text-[10px] text-zinc-400">
                     {template.tag}
                   </span>
                   <CopyButton
@@ -484,7 +484,7 @@ export default function AgentView() {
       {/* ===== 常见问题 ===== */}
       <section>
         <SectionHead eyebrow="FAQ" title="你可能想知道" />
-        <div className="mt-4 overflow-hidden rounded-xl border border-white/10">
+        <div className="mt-4 overflow-hidden rounded-xl hairline">
           {FAQ.map((item, index) => (
             <details
               key={item.q}
@@ -506,7 +506,7 @@ export default function AgentView() {
       </section>
 
       {/* ===== 结尾 CTA ===== */}
-      <section className="relative overflow-hidden rounded-2xl border border-white/10 p-6 text-center sm:p-10">
+      <section className="relative overflow-hidden rounded-2xl hairline p-6 text-center sm:p-10">
         <div aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: GLOW }} />
         <div className="relative">
           <h2 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">

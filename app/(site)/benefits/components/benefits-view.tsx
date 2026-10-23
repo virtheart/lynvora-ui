@@ -139,14 +139,14 @@ function Modal({
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-900 p-5 shadow-2xl">
+      <div className="w-full max-w-md rounded-2xl hairline-elevated bg-zinc-900 p-5">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-sm font-medium text-white">{title}</h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="关闭"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
+            className="press hit-area flex h-7 w-7 items-center justify-center rounded-lg text-zinc-400 transition-colors hover:bg-white/[0.06] hover:text-white"
           >
             <X size={15} />
           </button>
@@ -389,7 +389,7 @@ export default function BenefitsView() {
 
         {/* 我的会员卡片：续费永远是手动支付，提醒开关控制站内信；邮件/短信仅在已绑定时附带 */}
         {membership?.active ? (
-          <div className="mt-3 rounded-xl border border-white/10 bg-white/[0.03] p-4">
+          <div className="mt-3 rounded-xl hairline bg-white/[0.03] p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
@@ -423,7 +423,7 @@ export default function BenefitsView() {
                   type="button"
                   disabled={busy !== ""}
                   onClick={toggleRenewRemind}
-                  className="text-xs text-accent transition-colors hover:underline disabled:opacity-50"
+                  className="press text-xs text-accent transition-colors hover:underline disabled:opacity-50"
                 >
                   {busy === "renew" ? "处理中…" : membership.renewRemind ? "关闭到期提醒" : "开启到期提醒"}
                 </button>
@@ -435,7 +435,7 @@ export default function BenefitsView() {
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {plans.map((plan) => {
             return (
-            <div key={plan.id} className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+            <div key={plan.id} className="rounded-xl hairline bg-white/[0.02] p-4">
               <div className="flex items-baseline justify-between gap-3">
                 <p className="text-sm font-medium text-white">{plan.name}</p>
                 <p className="text-sm text-white">
@@ -532,7 +532,7 @@ export default function BenefitsView() {
                 type="button"
                 disabled={busy !== "" || estimate === 0 || waitingOrder !== null}
                 onClick={buyCredits}
-                className="mb-0.5 rounded-full bg-white px-4 py-1.5 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-200 disabled:opacity-50"
+                className="press mb-0.5 rounded-full bg-white px-4 py-1.5 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-200 disabled:opacity-50"
               >
                 {busy === "credits" ? "下单中…" : "购买"}
               </button>
@@ -582,7 +582,7 @@ export default function BenefitsView() {
       {/* 开通确认：先看清楚买的是什么、怎么续，再决定付钱 */}
       {buyingPlan && (
         <Modal title="开通会员" onClose={() => setBuyingPlan(null)}>
-          <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+          <div className="rounded-xl hairline bg-white/[0.03] p-4">
             <div className="flex items-baseline justify-between gap-3">
               <p className="text-sm font-medium text-white">{buyingPlan.name}</p>
               <p className="text-lg font-medium text-white">
@@ -607,7 +607,7 @@ export default function BenefitsView() {
             </ul>
           </div>
 
-          <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-white/10 bg-white/[0.02] p-3">
+          <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl hairline bg-white/[0.02] p-3">
             <input
               type="checkbox"
               checked={confirmRemind}
@@ -631,7 +631,7 @@ export default function BenefitsView() {
             type="button"
             disabled={busy !== ""}
             onClick={confirmBuyPlan}
-            className="mt-4 w-full rounded-full bg-white px-3 py-2 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-200 disabled:opacity-50"
+            className="press mt-4 w-full rounded-full bg-white px-3 py-2 text-xs font-medium text-zinc-900 transition-colors hover:bg-zinc-200 disabled:opacity-50"
           >
             {busy === "plan" ? "下单中…" : `确认并支付 ¥${buyingPlan.price}`}
           </button>

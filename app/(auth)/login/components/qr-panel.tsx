@@ -175,7 +175,7 @@ export default function QrPanel() {
               <button
                 type="button"
                 onClick={action.run}
-                className="flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs text-white transition-colors hover:bg-blue-500"
+                className="press flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs text-white transition-colors hover:bg-blue-500"
               >
                 <RefreshCw size={12} />
                 {action.label}
@@ -185,7 +185,8 @@ export default function QrPanel() {
         )}
       </div>
 
-      <p className="text-[11px] text-zinc-500">
+      {/* 倒计时每秒变一次：等宽数字，否则 60→59→9 会把这一行左右拽动 */}
+      <p className="text-[11px] tabular-nums text-zinc-500">
         {phase.status !== "ready" || expired
           ? "首次扫码可选择注册新账号或绑定已有账号。"
           : shown

@@ -8,7 +8,7 @@ import { Megaphone, Send } from "lucide-react";
 import { useJobEntitlement } from "../jobs/hooks/use-job-entitlement";
 
 const CHIP =
-  "relative z-10 flex items-center gap-1 rounded-md border border-white/10 px-2 py-0.5 text-[11px] whitespace-nowrap text-zinc-300 transition-colors hover:border-white/25 hover:text-white";
+  "relative z-10 flex items-center gap-1 rounded-md hairline-lift px-2 py-0.5 text-[11px] whitespace-nowrap text-zinc-300 transition-colors hover:text-white";
 
 const CHIP_LG =
   "relative z-10 flex items-center gap-1 text-xs whitespace-nowrap transition-colors";
@@ -72,7 +72,7 @@ export default function JobExternalLinks({
         type="button"
         aria-label={`${company} ${label}（需登录或会员）`}
         onClick={gate}
-        className={`${chip} ${size === "lg" ? "text-zinc-400 hover:text-white" : ""}`}
+        className={`press ${chip} ${size === "lg" ? "text-zinc-400 hover:text-white" : ""}`}
       >
         {icon}
         {label}

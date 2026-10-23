@@ -14,7 +14,7 @@ export function Chip({
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`rounded-md border px-2.5 py-1 text-xs whitespace-nowrap transition-colors ${
+      className={`press rounded-md border px-2.5 py-1 text-xs whitespace-nowrap transition-colors ${
         active
           ? "border-accent bg-accent/15 text-white"
           : "border-white/10 bg-white/[0.02] text-zinc-400 hover:border-white/25 hover:text-white"

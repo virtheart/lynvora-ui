@@ -8,7 +8,7 @@ import JobTags from "./job-tags";
 
 export default memo(function JobRow({ job }: { job: Job }) {
   return (
-    <article className="relative flex items-center gap-4 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3 transition-colors hover:border-white/25 hover:bg-white/[0.05]">
+    <article className="relative flex items-center gap-4 rounded-xl hairline-lift bg-white/[0.02] px-4 py-3 transition-colors  hover:bg-white/[0.05]">
       <h3 className="w-56 shrink-0 truncate text-sm font-semibold text-white">
         <Link href={`/jobs/${job.id}`} className="after:absolute after:inset-0">
           {job.title}

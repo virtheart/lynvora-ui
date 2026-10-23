@@ -10,7 +10,7 @@ export default function StatusTag({ status }: { status: number }) {
   const enabled = status === 1;
 
   return (
-    <Tag color={enabled ? "success" : "warning"} bordered={false} className="!me-0">
+    <Tag color={enabled ? "success" : "warning"} variant="filled" className="!me-0">
       {enabled ? "启用" : "禁用"}
     </Tag>
   );

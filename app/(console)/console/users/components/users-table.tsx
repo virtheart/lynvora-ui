@@ -59,7 +59,7 @@ export default function UsersTable({
             <td className={`${cell} ${user.email ? "text-zinc-400" : quiet}`}>{user.email ?? "未绑定"}</td>
             <td className={cell}>
               {user.wechatBound ? (
-                <Tag bordered={false} className="!me-0" color="green">
+                <Tag variant="filled" className="!me-0" color="green">
                   已绑定
                 </Tag>
               ) : (
@@ -69,7 +69,7 @@ export default function UsersTable({
             <td className={`${cell} space-x-1.5`}>
               {user.roles.length > 0 ? (
                 user.roles.map((code) => (
-                  <Tag key={code} bordered={false} className="!me-0" color={code === ADMIN_ROLE_CODE ? "blue" : undefined}>
+                  <Tag key={code} variant="filled" className="!me-0" color={code === ADMIN_ROLE_CODE ? "blue" : undefined}>
                     {roleNames[code] ?? code}
                   </Tag>
                 ))

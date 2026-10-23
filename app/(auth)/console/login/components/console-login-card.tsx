@@ -59,7 +59,7 @@ export default function ConsoleLoginCard() {
 
   return (
     <AntdDark>
-      <div className="w-full max-w-[380px] rounded-2xl border border-white/10 bg-white/[0.03] p-6 shadow-2xl shadow-black/40 backdrop-blur-xl">
+      <div className="w-full max-w-[380px] rounded-2xl hairline-elevated bg-white/[0.03] p-6 backdrop-blur-xl">
         <h2 className="text-xl font-semibold text-white">后台登录</h2>
 
         <div className="mt-5 flex flex-col gap-3.5">
@@ -109,7 +109,7 @@ function NoAccess({ nickname }: { nickname: string }) {
 
   return (
     <AntdDark>
-      <div className="w-full max-w-[380px] rounded-2xl border border-white/10 bg-white/[0.03] p-6 text-center shadow-2xl shadow-black/40 backdrop-blur-xl">
+      <div className="w-full max-w-[380px] rounded-2xl hairline-elevated bg-white/[0.03] p-6 text-center backdrop-blur-xl">
         <ShieldAlert size={20} className="mx-auto text-amber-300" />
         <h2 className="mt-3 text-base font-semibold text-white">当前账号没有后台权限</h2>
         <p className="mt-2 text-xs leading-5 text-zinc-400">
