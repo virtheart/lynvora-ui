@@ -43,6 +43,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AntdDark from "@/components/antd-dark";
 import A2uiBox from "@/lib/a2ui/box";
+import { freezeConfirmSurfaces } from "@/lib/a2ui/history";
 import {
   createConversation,
   deleteConversation,
@@ -106,6 +107,8 @@ interface Bubble {
   modelCode?: string | null;
   /** 本回合是否还在流式输出（决定光标与折叠状态） */
   streaming?: boolean;
+  /** 用户点了停止：保留已生成内容，标注未计费 */
+  stopped?: boolean;
 }
 
 /**
@@ -200,6 +203,17 @@ function parseCommands(raw: string | null | undefined): A2UICommand[] | undefine
   try {
     const parsed = JSON.parse(raw) as { commands?: A2UICommand[] };
     return Array.isArray(parsed?.commands) ? parsed.commands : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** 历史消息里的检索步骤与来源是 JSON 数组，同样解析失败就当没有 */
+function parseJsonArray<T>(raw: string | null | undefined): T[] | undefined {
+  if (!raw) return undefined;
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? (parsed as T[]) : undefined;
   } catch {
     return undefined;
   }
@@ -338,17 +352,25 @@ export default function ChatPanel() {
       try {
         const rows = await fetchMessages(id);
         setMessages(
-          rows.map((row) => ({
-            key: row.id,
-            role: row.role,
-            text: row.content,
-            reasoning: row.reasoning ?? undefined,
-            ui: parseCommands(row.ui),
-            credits: row.credits,
-            modelCode: row.modelCode,
-          })),
+          rows.map((row) => {
+            const ui = parseCommands(row.ui);
+            return {
+              key: row.id,
+              role: row.role,
+              text: row.content,
+              reasoning: row.reasoning ?? undefined,
+              // 挂起回合随服务端重启/超时早已失效，历史卡片只能看不能点
+              ui: ui ? freezeConfirmSurfaces(ui) : undefined,
+              steps: parseJsonArray<AgentStep>(row.steps),
+              sources: parseJsonArray<AgentSource>(row.sources),
+              credits: row.credits,
+              modelCode: row.modelCode,
+            };
+          }),
         );
         setActiveId(id);
+        // 余额是上一轮对话结算后才知道的：换会话就清掉，别让用户看着别的会话的数
+        setLastBalance(null);
       } catch {
         setError("会话读取失败，请刷新重试");
       }
@@ -364,6 +386,7 @@ export default function ChatPanel() {
         if (activeId === id) {
           setActiveId(null);
           setMessages([]);
+          setLastBalance(null);
         }
       } catch {
         setError("删除失败");
@@ -474,11 +497,26 @@ export default function ChatPanel() {
               return next;
             });
           } else {
-            setStatus("idle");
-            patchLast((last) => ({ ...last, streaming: false }));
+            // 用户停止后可能已经发出下一轮：旧流的收尾不能把新流的状态改回 idle
+            if (streamRef.current === controller) setStatus("idle");
+            // 停止生成：后端已取消上游且不结算，本地保留已生成的部分并标注未计费；
+            // 一个字都没出就删掉空气泡。按 assistantKey 定位——取消后立刻追问时，
+            // 列表末尾可能已经是新回合的气泡，不能误伤。
+            setMessages((prev) => {
+              const index = prev.findIndex((message) => message.key === assistantKey);
+              if (index < 0) return prev;
+              const last = prev[index];
+              if (!last.text && !last.reasoning && !last.steps?.length && !last.ui?.length) {
+                return prev.filter((_, current) => current !== index);
+              }
+              const next = [...prev];
+              next[index] = { ...last, streaming: false, stopped: true };
+              return next;
+            });
           }
         } finally {
-          streamRef.current = null;
+          // 停止后可能已开始新回合：只清自己这个 controller，别把新流的句柄抹掉
+          if (streamRef.current === controller) streamRef.current = null;
         }
       })();
     },
@@ -847,23 +885,34 @@ export default function ChatPanel() {
    * 卡片按钮：action 带的是数据模型快照，业务自己从里面取需要的东西拼追问。
    * ask 用 jobIndex 定位岗位，open 用绑定出来的 url。
    */
-  /** 确认后把该 surface 的数据模型翻成「已写入/已取消」，按钮随之消失 */
-  const settleSurface = useCallback((surfaceId: string, status: string) => {
-    setMessages((prev) =>
-      prev.map((message) => {
-        const owns = message.ui?.some(
-          (command) =>
-            "createSurface" in command && command.createSurface.surfaceId === surfaceId,
-        );
-        if (!owns) return message;
-        const patch: A2UICommand[] = [
-          { version: "v0.9", updateDataModel: { surfaceId, path: "/pending", value: false } },
-          { version: "v0.9", updateDataModel: { surfaceId, path: "/status", value: status } },
-        ];
-        return { ...message, ui: [...(message.ui ?? []), ...patch] };
-      }),
-    );
-  }, []);
+  /**
+   * 确认后把该 surface 的数据模型翻成「已写入/已取消」，按钮随之消失。
+   *
+   * <p>失败要能重来：默认按「不可重试」处理（按钮收掉），网络抖动、并发闸这类
+   * 可恢复的失败传 retryable，把 pending/busy 还原，否则一次失败就把这张卡焊死，
+   * 用户只能刷新页面——看起来就是「点了没反应」。
+   */
+  const settleSurface = useCallback(
+    (surfaceId: string, status: string, options?: { retryable?: boolean }) => {
+      const retryable = options?.retryable ?? false;
+      setMessages((prev) =>
+        prev.map((message) => {
+          const owns = message.ui?.some(
+            (command) =>
+              "createSurface" in command && command.createSurface.surfaceId === surfaceId,
+          );
+          if (!owns) return message;
+          const patch: A2UICommand[] = [
+            { version: "v0.9", updateDataModel: { surfaceId, path: "/pending", value: retryable } },
+            { version: "v0.9", updateDataModel: { surfaceId, path: "/busy", value: !retryable } },
+            { version: "v0.9", updateDataModel: { surfaceId, path: "/status", value: status } },
+          ];
+          return { ...message, ui: [...(message.ui ?? []), ...patch] };
+        }),
+      );
+    },
+    [],
+  );
 
   /**
    * HITL 恢复回合：确认/取消卡片后，模型拿着确认结果在原处继续——
@@ -871,7 +920,15 @@ export default function ChatPanel() {
    */
   const resumeTurn = useCallback(
     (suspendId: string, approved: boolean, surfaceId?: string) => {
-      if (loading || !loggedIn) return;
+      // 守卫失败必须说话：静默 return 会让确认按钮看起来彻底没反应
+      if (!loggedIn) {
+        setError("登录状态已失效，请重新登录后再确认。");
+        return false;
+      }
+      if (loading) {
+        setError("上一条消息还在处理，等它结束后再点确认。");
+        return false;
+      }
       setError("");
       const assistantKey = `a-${nextKey.current++}`;
       setMessages((prev) => [
@@ -926,9 +983,13 @@ export default function ChatPanel() {
             cause instanceof Error ? cause.message : "操作失败，请重试";
           setError(message);
           setStatus("error");
-          // 确认没真正生效就把卡片翻回可操作态，别让它挂着「执行中」骗人
+          // 恢复没成功：卡片标成失败。只有「已过期」这类不可恢复的才收掉按钮，
+          // 网络抖动、并发闸挡住都还原成可再点一次——否则一次失败就焊死这张卡
           if (surfaceId) {
-            settleSurface(surfaceId, message.includes("过期") ? "确认已过期，请重新描述" : "执行失败");
+            const expired = message.includes("过期");
+            settleSurface(surfaceId, expired ? "确认已过期，请重新描述" : "执行失败，可再试一次", {
+              retryable: !expired,
+            });
           }
           setMessages((prev) => {
             const next = [...prev];
@@ -941,9 +1002,11 @@ export default function ChatPanel() {
             return next;
           });
         } finally {
-          streamRef.current = null;
+          // 停止后可能已开始新回合：只清自己这个 controller，别把新流的句柄抹掉
+          if (streamRef.current === controller) streamRef.current = null;
         }
       })();
+      return true;
     },
     [activeId, loading, loggedIn, patchLast, reloadConversations, schedule, settleSurface],
   );
@@ -951,26 +1014,35 @@ export default function ChatPanel() {
   const handleCardAction = useCallback(
     (payload: ActionPayload) => {
       const context = payload.context ?? {};
+      // 旧卡片的路径绑定经 XCard 解析后会包成 { value }，统一拆回原始值
+      const read = (value: unknown): unknown =>
+        value && typeof value === "object" && Object.keys(value).length === 1 && "value" in value
+          ? (value as { value: unknown }).value
+          : value;
       if (payload.name === "confirm_action" || payload.name === "cancel_action") {
-        const suspendId = context.actionId == null ? "" : String(context.actionId);
-        if (!suspendId) return;
+        const raw = read(context.actionId);
+        const suspendId = raw == null ? "" : String(raw);
         const approved = payload.name === "confirm_action";
-        // AgentScope 权限 HITL：写工具被 ASK 拦下时回合是「暂停」不是「结束」。
-        // 确认/取消就是恢复那个挂起的回合——写工具的执行结果由服务端作为工具
-        // 结果回给模型，模型的后续回答在 resume 流里继续输出。
+        if (!suspendId) {
+          // 卡片没带 suspendId 就没法恢复回合：说清楚并收掉按钮，别留一个点不动的死键
+          setError("这张确认卡没有带上操作编号，请重新描述一次要修改的内容。");
+          settleSurface(payload.surfaceId, "确认卡已失效，请重新发起");
+          return;
+        }
+        // 先确认请求发得出去，再翻卡片状态；反过来会出现「卡片显示执行中、其实没发请求」
+        if (!resumeTurn(suspendId, approved, payload.surfaceId)) return;
         settleSurface(
           payload.surfaceId,
           approved ? "已确认，执行中…" : "已取消",
         );
-        resumeTurn(suspendId, approved, payload.surfaceId);
         return;
       }
       if (payload.name === "prompt") {
-        // A2UI 卡片上的「继续让 AI 改」：按钮绑定的是完整追问，直接发出去
-        const text = context.text;
+        // A2UI 卡片上的追问/新建入口：context 带的是完整一句话，直接发出去
+        const text = read(context.text);
         if (typeof text === "string" && text.trim()) handleSubmit(text);
       } else if (payload.name === "navigate") {
-        const url = context.url;
+        const url = read(context.url);
         if (typeof url === "string" && url) {
           if (/^https?:\/\//i.test(url)) {
             window.open(url, "_blank", "noopener");
@@ -979,13 +1051,14 @@ export default function ChatPanel() {
           }
         }
       } else if (payload.name === "ask") {
+        // 仅旧对话的岗位卡使用：当时把整份数据快照塞进了 context
         const jobs = Array.isArray(context.jobs) ? context.jobs : [];
         const job = jobs[Number(context.jobIndex ?? 0)] as { label?: string } | undefined;
         if (job?.label) {
           handleSubmit(`帮我分析 ${job.label} 这个岗位和我的匹配度，以及该怎么准备`);
         }
       } else if (payload.name === "open") {
-        const url = context.url;
+        const url = read(context.url);
         if (typeof url === "string" && url) window.open(url, "_blank", "noopener");
       }
     },
@@ -1094,9 +1167,13 @@ export default function ChatPanel() {
                   !message.steps?.length,
               ),
               footer:
-                message.credits != null ? (
+                message.credits ? (
                   <span className="text-[11px] text-zinc-500">
                     {message.modelCode} · 本条消耗 {message.credits} Credits
+                  </span>
+                ) : message.stopped ? (
+                  <span className="text-[11px] text-zinc-500">
+                    已停止生成 · 本轮未计费
                   </span>
                 ) : null,
             },
@@ -1158,7 +1235,7 @@ export default function ChatPanel() {
           aria-label="历史会话"
           title="历史会话"
           onClick={() => setHistoryOpen(true)}
-          className="absolute left-4 top-4 z-30 flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-white/[0.06] text-zinc-300 transition-colors hover:border-white/25 hover:text-white"
+          className="absolute left-4 top-4 z-30 flex h-9 w-9 items-center justify-center rounded-full hairline-lift hit-area bg-white/[0.06] text-zinc-300 transition-colors  hover:text-white"
         >
           <HistoryOutlined style={{ fontSize: 16 }} />
         </button>
@@ -1199,7 +1276,7 @@ export default function ChatPanel() {
         >
           {pageContext && (
             <div className="mb-2 flex justify-center">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] text-zinc-400">
+              <span className="inline-flex items-center gap-1.5 rounded-full hairline bg-white/[0.05] px-2.5 py-1 text-[11px] text-zinc-400">
                 <RobotOutlined style={{ fontSize: 11 }} />
                 {contextLabelOf(pageContext)}
                 <span className="text-zinc-600">· AI 会参考你当前打开的页面</span>
@@ -1247,6 +1324,7 @@ export default function ChatPanel() {
                 if (loading) return;
                 setActiveId(null);
                 setMessages([]);
+                setLastBalance(null);
                 setHistoryOpen(false);
                 void createConversation().then(reloadConversations).catch(() => {});
               },

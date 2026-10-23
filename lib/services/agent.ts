@@ -36,6 +36,10 @@ export type AgentMessage = {
   reasoning: string | null;
   /** A2UI 卡片 surface（JSON 字符串），历史回看时重新渲染 */
   ui: string | null;
+  /** 检索步骤（JSON 字符串），历史回看时还原「检索过程」 */
+  steps: string | null;
+  /** 引用来源（JSON 字符串），历史回看时还原来源面板 */
+  sources: string | null;
   modelCode: string | null;
   inputTokens: number | null;
   outputTokens: number | null;
@@ -68,6 +72,9 @@ export type TurnResult = {
   outputTokens: number;
   credits: number;
   balance: number;
+  /** 写工具被拦下时本回合以暂停收尾，suspendId 用于确认卡恢复 */
+  suspended?: boolean;
+  suspendId?: string;
 };
 
 /**

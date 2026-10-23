@@ -1,29 +1,27 @@
 "use client";
 
 import { Button, Divider, Tag } from "antd";
-import type { CSSProperties, ReactNode } from "react";
-import type { A2UICommand } from "./protocol";
+import type { ComponentType, CSSProperties, ReactNode } from "react";
 
 /**
- * Catalog 组件实现表：目录里登记的名字 → React 组件。
+ * 目录组件的实现表，交给官方 XCard.Box 的 components 属性。
  *
- * <p>渲染器只负责把组件树拍平成节点、解析数据绑定，具体长什么样交给这张表。
- * 新增组件 = 在 catalog.ts 加 schema + 在这里加一行，不用改渲染流程。
+ * <p>XCard 会把数据绑定解析后的字面值作为 props 传入，并注入
+ * {@code onAction(name, context)}；组件只负责在用户操作时决定事件名与
+ * 运行时上下文，配置里声明的 context 由 XCard 负责合并。
  */
 
-/** 组件拿到的 props：数据绑定已解析成字面量 */
-export type NodeProps = {
+type ActionConfig = {
+  event?: { name?: string; context?: Record<string, unknown> };
+};
+
+type NodeProps = {
+  visible?: boolean;
+  action?: ActionConfig;
+  onAction?: (name: string, context: Record<string, unknown>) => void;
+  children?: ReactNode;
   [key: string]: unknown;
 };
-
-export type NodeContext = {
-  /** 子节点（已渲染） */
-  children: ReactNode;
-  /** 触发 action：只传 name 与 context，surfaceId/数据快照由渲染器补 */
-  emit: (action: { name: string; context?: Record<string, unknown> }) => void;
-};
-
-export type CatalogComponentImpl = (props: NodeProps & NodeContext) => ReactNode;
 
 const TEXT_VARIANTS: Record<string, CSSProperties> = {
   h3: { fontSize: 16, fontWeight: 600, color: "#f4f4f5", lineHeight: 1.4 },
@@ -46,31 +44,23 @@ const TEXT_COLORS: Record<string, string> = {
   danger: "#fca5a5",
 };
 
-const TAG_COLORS = new Set([
-  "blue",
-  "purple",
-  "orange",
-  "green",
-  "red",
-  "cyan",
-  "gold",
-]);
+const TAG_COLORS = new Set(["blue", "purple", "orange", "green", "red", "cyan", "gold"]);
 
 const asText = (value: unknown): string => {
   if (value == null) return "";
   return typeof value === "string" ? value : String(value);
 };
 
-const Card: CatalogComponentImpl = ({ title, subtitle, children }) => {
-  const hasHeader = asText(title) || asText(subtitle);
+const Card: ComponentType<NodeProps> = ({ title, subtitle, children, visible }) => {
+  if (visible === false) return null;
+  const heading = asText(title);
+  const hint = asText(subtitle);
   return (
     <div className="a2ui-card">
-      {hasHeader ? (
+      {heading || hint ? (
         <div className="mb-3">
-          {asText(title) && <div className="text-sm font-medium text-zinc-100">{asText(title)}</div>}
-          {asText(subtitle) && (
-            <div className="mt-0.5 text-[11.5px] text-zinc-500">{asText(subtitle)}</div>
-          )}
+          {heading ? <div className="text-sm font-medium text-zinc-100">{heading}</div> : null}
+          {hint ? <div className="mt-0.5 text-[11.5px] text-zinc-500">{hint}</div> : null}
         </div>
       ) : null}
       {children}
@@ -78,66 +68,89 @@ const Card: CatalogComponentImpl = ({ title, subtitle, children }) => {
   );
 };
 
-const Column: CatalogComponentImpl = ({ gap, children }) => (
-  <div style={{ display: "flex", flexDirection: "column", gap: Number(gap ?? 8) }}>{children}</div>
-);
+const Column: ComponentType<NodeProps> = ({ gap, children, visible }) => {
+  if (visible === false) return null;
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: Number(gap ?? 8) }}>
+      {children}
+    </div>
+  );
+};
 
-const Row: CatalogComponentImpl = ({ gap, justify, align, wrap, children }) => (
-  <div
-    style={{
-      display: "flex",
-      gap: Number(gap ?? 8),
-      justifyContent: asText(justify) || "flex-start",
-      alignItems: asText(align) || "center",
-      flexWrap: wrap ? "wrap" : "nowrap",
-    }}
-  >
-    {children}
-  </div>
-);
+const Row: ComponentType<NodeProps> = ({ gap, justify, align, wrap, children, visible }) => {
+  if (visible === false) return null;
+  return (
+    <div
+      style={{
+        display: "flex",
+        gap: Number(gap ?? 8),
+        justifyContent: asText(justify) || "flex-start",
+        alignItems: asText(align) || "center",
+        flexWrap: wrap ? "wrap" : "nowrap",
+      }}
+    >
+      {children}
+    </div>
+  );
+};
 
-const Text: CatalogComponentImpl = ({ text, variant, weight, color }) => (
-  <span
-    style={{
-      ...(TEXT_VARIANTS[asText(variant)] ?? TEXT_VARIANTS.body),
-      ...(weight ? { fontWeight: TEXT_WEIGHTS[asText(weight)] ?? 400 } : {}),
-      ...(color ? { color: TEXT_COLORS[asText(color)] ?? undefined } : {}),
-    }}
-  >
-    {asText(text)}
-  </span>
-);
+const Text: ComponentType<NodeProps> = ({ text, variant, weight, color, visible }) => {
+  if (visible === false) return null;
+  return (
+    <span
+      style={{
+        ...(TEXT_VARIANTS[asText(variant)] ?? TEXT_VARIANTS.body),
+        ...(weight ? { fontWeight: TEXT_WEIGHTS[asText(weight)] ?? 400 } : {}),
+        ...(color ? { color: TEXT_COLORS[asText(color)] ?? undefined } : {}),
+      }}
+    >
+      {asText(text)}
+    </span>
+  );
+};
 
-const TagNode: CatalogComponentImpl = ({ text, color }) => {
+const TagNode: ComponentType<NodeProps> = ({ text, color, visible }) => {
+  if (visible === false) return null;
+  const label = asText(text);
   // 数据绑定可能解析出空值（比如岗位没填城市）：宁可不画，也不要一个空标签
-  if (!asText(text)) return null;
+  if (!label) return null;
   const preset = asText(color);
-  // 包一层 inline-flex：Column 的默认 stretch 会把 Tag 拉成整条，很难看
   return (
     <span style={{ alignSelf: "flex-start" }}>
       <Tag
-        bordered={false}
+        variant="filled"
         color={TAG_COLORS.has(preset) ? preset : undefined}
         style={{ marginInlineEnd: 0, fontSize: 11, lineHeight: "18px" }}
       >
-        {asText(text)}
+        {label}
       </Tag>
     </span>
   );
 };
 
-const ButtonNode: CatalogComponentImpl = ({ label, variant, size, disabled, action, emit }) => {
+const ButtonNode: ComponentType<NodeProps> = ({
+  label,
+  variant,
+  size,
+  disabled,
+  danger,
+  action,
+  onAction,
+  visible,
+}) => {
+  if (visible === false) return null;
   const style = asText(variant);
-  const payload = (action ?? {}) as { name?: string; context?: Record<string, unknown> };
+  const eventName = action?.event?.name;
   return (
     <Button
       size={asText(size) === "middle" ? "middle" : "small"}
       type={style === "primary" ? "primary" : style === "text" ? "text" : "default"}
+      danger={danger === true}
       disabled={disabled === true}
       style={style === "text" ? { paddingInline: 2, color: "#a78bfa" } : undefined}
       onClick={() => {
-        if (!payload.name) return;
-        emit({ name: payload.name, context: payload.context });
+        if (!eventName || !onAction) return;
+        onAction(eventName, {});
       }}
     >
       {asText(label)}
@@ -145,11 +158,13 @@ const ButtonNode: CatalogComponentImpl = ({ label, variant, size, disabled, acti
   );
 };
 
-const DividerNode: CatalogComponentImpl = () => (
-  <Divider style={{ margin: "2px 0", borderColor: "rgba(255,255,255,0.08)" }} />
-);
+const DividerNode: ComponentType<NodeProps> = ({ visible }) => {
+  if (visible === false) return null;
+  return <Divider style={{ margin: "2px 0", borderColor: "rgba(255,255,255,0.08)" }} />;
+};
 
-const ImageNode: CatalogComponentImpl = ({ url, alt, width, height }) => {
+const ImageNode: ComponentType<NodeProps> = ({ url, alt, width, height, visible }) => {
+  if (visible === false) return null;
   const src = asText(url);
   if (!src) return null;
   return (
@@ -167,14 +182,17 @@ const ImageNode: CatalogComponentImpl = ({ url, alt, width, height }) => {
   );
 };
 
-const LinkNode: CatalogComponentImpl = ({ text, url }) => (
-  <a href={asText(url)} target="_blank" rel="noreferrer" className="text-[13px] text-violet-300">
-    {asText(text)}
-  </a>
-);
+const LinkNode: ComponentType<NodeProps> = ({ text, url, visible }) => {
+  if (visible === false) return null;
+  return (
+    <a href={asText(url)} target="_blank" rel="noreferrer" className="text-[13px] text-violet-300">
+      {asText(text)}
+    </a>
+  );
+};
 
-/** 组件名 → 实现。名字必须与 catalog.ts 里的键一致 */
-export const CATALOG_COMPONENTS: Record<string, CatalogComponentImpl> = {
+/** 组件名 → 实现，键必须与 catalog.ts 里登记的组件名一致 */
+export const CATALOG_COMPONENTS: Record<string, ComponentType<NodeProps>> = {
   Card,
   Column,
   Row,
@@ -185,5 +203,3 @@ export const CATALOG_COMPONENTS: Record<string, CatalogComponentImpl> = {
   Image: ImageNode,
   Link: LinkNode,
 };
-
-export type { A2UICommand };
