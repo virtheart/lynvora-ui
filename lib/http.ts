@@ -1,5 +1,7 @@
 "use client";
 
+import { captureOnce } from "@/lib/sentry-capture";
+
 /**
  * 后端请求的唯一出口：基址、统一信封、token 注入、失败形状都收在这一处。
  * 业务代码只调 {@link api}，不要各自 fetch——各写一遍，信封与 401 处理迟早会漂。
@@ -58,20 +60,46 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
  */
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const token = tokenProvider();
+  const method = (init?.method ?? "GET").toUpperCase();
   // FormData 让浏览器自己带 boundary 的 Content-Type，这里不能预设 JSON 头
   const isFormData = init?.body instanceof FormData;
-  const response = await fetch(`${API_BASE}${path}`, {
-    ...init,
-    headers: {
-      ...(isFormData ? {} : { "Content-Type": "application/json" }),
-      ...(token ? { Authorization: token } : {}),
-      ...(init?.headers ?? {}),
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      ...init,
+      headers: {
+        ...(isFormData ? {} : { "Content-Type": "application/json" }),
+        ...(token ? { Authorization: token } : {}),
+        ...(init?.headers ?? {}),
+      },
+    });
+  } catch (cause) {
+    // 组件层大多把失败吞成一句提示，只有这里还能看到「哪个接口、什么方法」
+    captureOnce(cause, { tags: { "api.path": path, "api.method": method } });
+    throw cause;
+  }
   const body = (await response.json().catch(() => null)) as Envelope<T> | null;
   if (!response.ok || body == null || body.code !== 200) {
     if (response.status === 401) onUnauthorized?.();
-    throw new ApiError(response.status, body?.msg ?? "服务端异常，请稍后重试", body?.code);
+    // 2xx 却解析不出信封 = 代理/网关给了非预期响应，按网关故障上报，
+    // 不能沿用 200 让上层把它当业务失败过滤掉
+    const invalidEnvelope = response.ok && body == null;
+    const error = new ApiError(
+      invalidEnvelope ? 502 : response.status,
+      body?.msg ?? "服务端异常，请稍后重试",
+      body?.code,
+    );
+    if (response.status >= 500 || invalidEnvelope) {
+      captureOnce(error, {
+        tags: {
+          "api.path": path,
+          "api.method": method,
+          "api.status": String(response.status),
+          ...(invalidEnvelope ? { "api.reason": "invalid_envelope" } : {}),
+        },
+      });
+    }
+    throw error;
   }
   return body.data;
 }

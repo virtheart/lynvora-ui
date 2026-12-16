@@ -29,6 +29,7 @@ import {
   type ThoughtChainItemType,
 } from "@ant-design/x";
 import XMarkdown, { type ComponentProps } from "@ant-design/x-markdown";
+import * as Sentry from "@sentry/nextjs";
 import {
   Button,
   Divider,
@@ -44,6 +45,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import AntdDark from "@/components/antd-dark";
 import A2uiBox from "@/lib/a2ui/box";
 import { freezeConfirmSurfaces } from "@/lib/a2ui/history";
+import { ApiError } from "@/lib/http";
+import { captureOnce } from "@/lib/sentry-capture";
 import {
   createConversation,
   deleteConversation,
@@ -484,6 +487,10 @@ export default function ChatPanel() {
                 ? cause.message
                 : "发送失败，请稍后再试";
           if (!controller.signal.aborted) {
+            // 失败在这里被吞成一句提示，不显式上报就只剩用户侧看到的结果
+            captureOnce(cause, {
+              tags: { "agent.stream": "chat", "agent.stage": "client" },
+            });
             setError(message);
             setStatus("error");
             setMessages((prev) => {
@@ -983,6 +990,14 @@ export default function ChatPanel() {
             cause instanceof Error ? cause.message : "操作失败，请重试";
           setError(message);
           setStatus("error");
+          // 确认卡失败要能定位到是哪一步：用户侧只有一句提示，状态码在这里补上
+          captureOnce(cause, {
+            tags: { "agent.stream": "resume", "agent.stage": "client" },
+          });
+          Sentry.logger.error("Agent 恢复回合失败", {
+            action: approved ? "confirm" : "cancel",
+            ...(cause instanceof ApiError ? { status: cause.status } : {}),
+          });
           // 恢复没成功：卡片标成失败。只有「已过期」这类不可恢复的才收掉按钮，
           // 网络抖动、并发闸挡住都还原成可再点一次——否则一次失败就焊死这张卡
           if (surfaceId) {

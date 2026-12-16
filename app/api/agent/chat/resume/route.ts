@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import type { NextRequest } from "next/server";
 
 /**
@@ -24,6 +25,14 @@ export async function POST(request: NextRequest) {
     body,
     cache: "no-store",
   });
+
+  if (upstream.status >= 500) {
+    // 确认卡点了没反应时，先看这里：恢复回合在上游就挂了
+    Sentry.logger.error("agent chat 恢复回合上游失败", {
+      route: "/agent/chat/resume",
+      status: upstream.status,
+    });
+  }
 
   const contentType = upstream.headers.get("content-type") ?? "";
   if (!contentType.includes("text/event-stream")) {

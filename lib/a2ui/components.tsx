@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Divider, Tag } from "antd";
+import * as Sentry from "@sentry/nextjs";
 import type { ComponentType, CSSProperties, ReactNode } from "react";
 
 /**
@@ -149,7 +150,12 @@ const ButtonNode: ComponentType<NodeProps> = ({
       disabled={disabled === true}
       style={style === "text" ? { paddingInline: 2, color: "#a78bfa" } : undefined}
       onClick={() => {
-        if (!eventName || !onAction) return;
+        if (!eventName) {
+          // 事件名为空 = 点了没反应（旧版双层 action 的典型症状），留一条可检索的日志
+          Sentry.logger.warn("A2UI 按钮缺少事件名，点击被忽略");
+          return;
+        }
+        if (!onAction) return;
         onAction(eventName, {});
       }}
     >

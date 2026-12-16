@@ -34,13 +34,37 @@ const nextConfig: NextConfig = {
   },
 };
 
+const SENTRY_AUTH_TOKEN = process.env.SENTRY_AUTH_TOKEN;
+const SENTRY_ORG = process.env.SENTRY_ORG;
+const SENTRY_PROJECT = process.env.SENTRY_PROJECT;
+const SENTRY_URL = process.env.SENTRY_URL;
+const SENTRY_RELEASE = process.env.SENTRY_RELEASE;
+
+// 四件套不齐就不上传。关闭上传时连 .map 都不生成：
+// 留在产物里的 source map 等于把源码随静态资源一起公开。
+const uploadSourcemaps = Boolean(SENTRY_AUTH_TOKEN && SENTRY_ORG && SENTRY_PROJECT);
+
 export default withSentryConfig(nextConfig, {
   // 构建期不打印 Sentry 自己的日志，正常构建应该只有 Next 的输出
   silent: true,
   // 关掉构建遥测：这是自建实例，不需要往 sentry.io 报构建信息
   telemetry: false,
-  // 没有 auth token，也不打算把 source map 传到服务端，所以连生成都省掉：
-  // 留在产物里的 .map 只会把源码随静态资源一起暴露出去
-  sourcemaps: { disable: true },
+  ...(uploadSourcemaps
+    ? {
+        org: SENTRY_ORG,
+        project: SENTRY_PROJECT,
+        authToken: SENTRY_AUTH_TOKEN,
+        ...(SENTRY_URL ? { sentryUrl: SENTRY_URL } : {}),
+        sourcemaps: { deleteSourcemapsAfterUpload: true },
+        // 版本由事件自动建立即可；Rustrak 不一定实现 release 的建/终结接口
+        ...(SENTRY_RELEASE
+          ? { release: { name: SENTRY_RELEASE, create: false, finalize: false } }
+          : {}),
+        // 自建实例的产物接口可能不完整：上传失败只告警，不能拦住发版
+        errorHandler: (error: Error) => {
+          console.warn("[sentry] source map 上传失败，产物继续构建：", error.message);
+        },
+      }
+    : { sourcemaps: { disable: true } }),
   // 自建实例不经过广告拦截名单，不需要 /monitoring 隧道
 });

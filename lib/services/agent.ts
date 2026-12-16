@@ -1,6 +1,8 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import { api, ApiError, API_BASE, authHeaders } from "@/lib/http";
+import { captureOnce } from "@/lib/sentry-capture";
 import type { A2UICommandPayload } from "@/lib/a2ui/protocol";
 
 /**
@@ -143,21 +145,29 @@ export async function streamChat(options: {
   onUi?: (payload: A2UICommandPayload) => void;
   signal?: AbortSignal;
 }): Promise<TurnResult> {
-  const response = await fetch(`${API_BASE}/agent/chat`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({
-      conversationId: options.conversationId ?? null,
-      content: options.content,
-      modelId: options.modelId ?? null,
-      webSearch: options.webSearch ?? false,
-      effort: options.effort ?? null,
-      context: options.context ?? null,
-    }),
-    signal: options.signal,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/agent/chat`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({
+        conversationId: options.conversationId ?? null,
+        content: options.content,
+        modelId: options.modelId ?? null,
+        webSearch: options.webSearch ?? false,
+        effort: options.effort ?? null,
+        context: options.context ?? null,
+      }),
+      signal: options.signal,
+    });
+  } catch (cause) {
+    captureOnce(cause, {
+      tags: { "agent.stream": "chat", "agent.stage": "fetch" },
+    });
+    throw cause;
+  }
 
-  return consumeTurnStream(response, options);
+  return consumeTurnStream(response, options, "chat");
 }
 
 /**
@@ -176,17 +186,25 @@ export async function resumeChat(options: {
   onUi?: (payload: A2UICommandPayload) => void;
   signal?: AbortSignal;
 }): Promise<TurnResult> {
-  const response = await fetch(`${API_BASE}/agent/chat/resume`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...authHeaders() },
-    body: JSON.stringify({
-      suspendId: options.suspendId,
-      approved: options.approved,
-    }),
-    signal: options.signal,
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/agent/chat/resume`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({
+        suspendId: options.suspendId,
+        approved: options.approved,
+      }),
+      signal: options.signal,
+    });
+  } catch (cause) {
+    captureOnce(cause, {
+      tags: { "agent.stream": "resume", "agent.stage": "fetch" },
+    });
+    throw cause;
+  }
 
-  return consumeTurnStream(response, options);
+  return consumeTurnStream(response, options, "resume");
 }
 
 /** SSE 裸流 → 事件回调。streamChat / resumeChat 共用同一套解析。 */
@@ -199,7 +217,9 @@ async function consumeTurnStream(
     onSources?: (sources: AgentSource[]) => void;
     onUi?: (payload: A2UICommandPayload) => void;
   },
+  operation: "chat" | "resume",
 ): Promise<TurnResult> {
+  const startedAt = performance.now();
   const contentType = response.headers.get("Content-Type") ?? "";
   if (!contentType.includes("text/event-stream")) {
     // 校验失败走 JSON 信封：HTTP 200 + body.code 或直接 4xx。
@@ -207,16 +227,33 @@ async function consumeTurnStream(
     // 会把「后端没起 / 代理挡了 / 真崩了」全盖成同一个样，排障时从头查起。
     const body = await response.text();
     let message = `服务未返回流式响应（HTTP ${response.status}），请稍后再试`;
+    let parsed = false;
     try {
-      const parsed = JSON.parse(body);
-      if (parsed?.msg) message = parsed.msg;
+      const envelope = JSON.parse(body) as { msg?: string } | null;
+      parsed = true;
+      if (envelope?.msg) message = envelope.msg;
     } catch {
       // 非 JSON 响应体（网关错误页等），保留带状态码的默认文案
     }
-    throw new ApiError(response.status, message);
+    const invalidEnvelope = response.ok && !parsed;
+    const error = new ApiError(invalidEnvelope ? 502 : response.status, message);
+    if (response.status >= 500 || invalidEnvelope) {
+      captureOnce(error, {
+        tags: {
+          "agent.stream": operation,
+          "agent.stage": "rejected",
+          "agent.status": String(response.status),
+        },
+      });
+    }
+    throw error;
   }
   if (!response.body) {
-    throw new ApiError(response.status, "浏览器不支持流式响应");
+    const error = new ApiError(502, "浏览器不支持流式响应");
+    captureOnce(error, {
+      tags: { "agent.stream": operation, "agent.stage": "no_body" },
+    });
+    throw error;
   }
 
   const reader = response.body.getReader();
@@ -236,38 +273,89 @@ async function consumeTurnStream(
       }
     }
     if (!event || !data) return;
-    const payload = JSON.parse(data);
+    let payload: { t?: string; items?: AgentSource[]; message?: string } & Record<string, unknown>;
+    try {
+      payload = JSON.parse(data);
+    } catch (cause) {
+      // 半个 JSON 说明上游或代理把流切坏了，继续解析只会连环失败
+      captureOnce(cause, {
+        tags: { "agent.stream": operation, "agent.stage": "parse", "agent.event": event },
+      });
+      throw new ApiError(502, "流式响应解析失败，请稍后再试");
+    }
     if (event === "delta" && payload.t) {
       options.onDelta(payload.t);
     } else if (event === "reasoning" && payload.t) {
       options.onReasoning?.(payload.t);
     } else if (event === "step") {
-      options.onStep?.(payload as AgentStep);
+      options.onStep?.(payload as unknown as AgentStep);
     } else if (event === "sources") {
-      options.onSources?.((payload.items ?? []) as AgentSource[]);
+      options.onSources?.(payload.items ?? []);
     } else if (event === "ui") {
-      options.onUi?.(payload as A2UICommandPayload);
+      options.onUi?.(payload as unknown as A2UICommandPayload);
     } else if (event === "done") {
-      result = payload as TurnResult;
+      result = payload as unknown as TurnResult;
     } else if (event === "error") {
       streamError = payload.message ?? "模型暂时不可用";
     }
   };
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    let index: number;
-    while ((index = buffer.indexOf("\n\n")) !== -1) {
-      const block = buffer.slice(0, index);
-      buffer = buffer.slice(index + 2);
-      handleBlock(block);
+  try {
+    while (true) {
+      let chunk: ReadableStreamReadResult<Uint8Array>;
+      try {
+        chunk = await reader.read();
+      } catch (cause) {
+        // 流读到一半断开时浏览器只给一个 TypeError，必须在断开处留痕
+        captureOnce(cause, {
+          tags: { "agent.stream": operation, "agent.stage": "read" },
+        });
+        throw cause;
+      }
+      if (chunk.done) break;
+      buffer += decoder.decode(chunk.value, { stream: true });
+      let index: number;
+      while ((index = buffer.indexOf("\n\n")) !== -1) {
+        const block = buffer.slice(0, index);
+        buffer = buffer.slice(index + 2);
+        handleBlock(block);
+      }
     }
+    if (buffer.trim()) handleBlock(buffer);
+  } catch (cause) {
+    // 解析失败或上游中途断开：别把连接吊着，取消掉让浏览器释放
+    void reader.cancel().catch(() => {});
+    throw cause;
   }
-  if (buffer.trim()) handleBlock(buffer);
 
-  if (streamError) throw new ApiError(502, streamError);
-  if (!result) throw new ApiError(502, "模型响应中断，请稍后再试");
-  return result;
+  if (streamError) {
+    const error = new ApiError(502, streamError);
+    captureOnce(error, {
+      tags: { "agent.stream": operation, "agent.stage": "error_event" },
+    });
+    throw error;
+  }
+  if (!result) {
+    const error = new ApiError(502, "模型响应中断，请稍后再试");
+    captureOnce(error, {
+      tags: { "agent.stream": operation, "agent.stage": "missing_done" },
+    });
+    throw error;
+  }
+
+  // result 在事件回调里赋值，TS 的控制流分析看不到，这里收窄一次
+  const settled = result as TurnResult;
+  // 只记结算指标，不记提问与回答正文：内容留在业务库里
+  Sentry.logger.info("agent.turn.completed", {
+    "agent.stream": operation,
+    "agent.conversation_id": settled.conversationId,
+    "agent.message_id": settled.messageId,
+    "agent.model": settled.modelCode,
+    "agent.input_tokens": settled.inputTokens,
+    "agent.output_tokens": settled.outputTokens,
+    "agent.credits": settled.credits,
+    "agent.suspended": Boolean(settled.suspended),
+    "agent.duration_ms": Math.round(performance.now() - startedAt),
+  });
+  return settled;
 }

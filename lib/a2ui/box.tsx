@@ -1,6 +1,7 @@
 "use client";
 
 import { XCard, type ActionPayload } from "@ant-design/x-card";
+import * as Sentry from "@sentry/nextjs";
 import { useMemo } from "react";
 import "./catalog";
 import { CATALOG_COMPONENTS } from "./components";
@@ -36,12 +37,31 @@ function activeSurfaceIds(commands: A2UICommand[]): string[] {
 export default function A2uiBox({ commands = [], onAction }: BoxProps) {
   const surfaceIds = useMemo(() => activeSurfaceIds(commands), [commands]);
   return (
-    <XCard.Box commands={commands} components={CATALOG_COMPONENTS} onAction={onAction}>
-      {surfaceIds.map((surfaceId) => (
-        <div key={surfaceId} className="a2ui-surface">
-          <XCard.Card id={surfaceId} />
+    // 一张脏卡片不能把整段对话炸掉：边界收在上报点，同时保留继续对话的能力
+    <Sentry.ErrorBoundary
+      beforeCapture={(scope) => {
+        scope.setTag("a2ui.surface_count", String(surfaceIds.length));
+      }}
+      fallback={({ resetError }) => (
+        <div className="a2ui-surface my-2 rounded-xl border border-rose-400/20 bg-rose-500/5 px-3 py-2 text-xs text-rose-200">
+          卡片渲染失败，已自动上报。
+          <button
+            type="button"
+            onClick={resetError}
+            className="ml-2 underline underline-offset-2 transition-colors hover:text-white"
+          >
+            重试
+          </button>
         </div>
-      ))}
-    </XCard.Box>
+      )}
+    >
+      <XCard.Box commands={commands} components={CATALOG_COMPONENTS} onAction={onAction}>
+        {surfaceIds.map((surfaceId) => (
+          <div key={surfaceId} className="a2ui-surface">
+            <XCard.Card id={surfaceId} />
+          </div>
+        ))}
+      </XCard.Box>
+    </Sentry.ErrorBoundary>
   );
 }

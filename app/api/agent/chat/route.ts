@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import type { NextRequest } from "next/server";
 
 /**
@@ -31,6 +32,14 @@ export async function POST(request: NextRequest) {
     body,
     cache: "no-store",
   });
+
+  if (upstream.status >= 500) {
+    // 上游 5xx 会原样回给前端，但不会经过异常钩子；不记这一条就只剩用户侧「发送失败」
+    Sentry.logger.error("agent chat 上游失败", {
+      route: "/agent/chat",
+      status: upstream.status,
+    });
+  }
 
   const contentType = upstream.headers.get("content-type") ?? "";
   if (!contentType.includes("text/event-stream")) {

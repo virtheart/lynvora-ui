@@ -14,10 +14,13 @@ import type { A2UICommand, A2UIComponent } from "./protocol";
 
 const CONFIRM_ACTIONS = new Set(["confirm_action", "cancel_action"]);
 
+type A2UIEvent = { name?: string; context?: Record<string, unknown> };
+
 type LegacyAction = {
   name?: unknown;
   context?: unknown;
-  event?: unknown;
+  event?: A2UIEvent;
+  action?: { event?: A2UIEvent };
 };
 
 function readPath(data: Record<string, unknown>, path: string): unknown {
@@ -84,12 +87,18 @@ function surfaceData(commands: A2UICommand[]): Map<string, Record<string, unknow
   return data;
 }
 
-/** 旧卡片：把扁平 action 还原成官方事件，并带上当时的完整数据快照 */
+/** 旧卡片：把扁平或误包一层的 action 还原成官方事件，并带上当时的完整数据快照 */
 function normalizeLegacyAction(
   action: LegacyAction,
   data: Record<string, unknown>,
 ): A2UIComponent["action"] | null {
-  if (action.event || typeof action.name !== "string") return null;
+  if (action.event) return null;
+  // 曾有一版把 action 包了两层，落库形状是 {action:{event:{...}}}；
+  // 不摊平的话事件名为空，历史里的按钮点了没反应
+  if (action.action) {
+    return action.action.event ? { event: action.action.event } : null;
+  }
+  if (typeof action.name !== "string") return null;
   const resolved = resolveValue(action.context ?? {}, data) as Record<string, unknown>;
   return { event: { name: action.name, context: { ...data, ...resolved } } };
 }
